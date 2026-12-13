@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#133a35">
+<title>CalorieDesk</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+<script src="food-tools.js" defer></script>
+<script src="pwa.js" defer></script>
+</head>
+<body>
+<header class="top"><div class="shell top-inner">
+  <div class="brand"><span class="mark" aria-hidden="true">✳</span> CalorieDesk</div>
+  <nav aria-label="Main navigation">
+    <button type="button" data-page="diary" aria-current="page">Diary</button>
+    <button type="button" data-page="goals">Goals</button>
+    <button type="button" data-page="progress">Progress</button>
+  </nav>
+</div></header>
+<main class="shell">
+<section id="diary">
+  <div class="page-heading"><h1>Food diary</h1><button type="button" class="primary" id="add-food">+ Log food</button></div>
+  <div class="date-bar">
+    <button type="button" id="previous-day" class="icon" aria-label="Previous day">‹</button>
+    <label><span class="sr">Diary date</span><input id="diary-date" type="date"></label>
+    <button type="button" id="next-day" class="icon" aria-label="Next day">›</button>
+    <button type="button" id="today" class="text-button">Today</button>
+  </div>
+  <div class="summary" id="summary">
+    <div><h2>Daily calories</h2><div class="hero-value"><strong id="remaining">—</strong><span id="remaining-label">Set a goal to see calories left</span></div></div>
+    <div class="summary-stats">
+      <div><span>Logged</span><strong id="logged">0</strong></div>
+      <div><span>Goal</span><strong id="target">—</strong></div>
+    </div>
+    <progress id="calorie-meter" max="1" value="0" aria-label="Daily calorie goal consumed" hidden></progress>
+  </div>
+  <div class="section-heading"><h2>Meals</h2><span>Calories per entry</span></div>
+  <div id="meals" class="meal-grid"></div>
+</section>
+<section id="goals" hidden>
+  <div class="page-heading"><h1>Calorie goals</h1></div>
+  <div class="two-col">
+    <div class="card">
+      <h2>Maintenance calculator</h2>
+      <p>Estimate daily calories for maintaining your current weight. For adults aged 19–78.</p>
+      <form id="estimate-form">
+        <div class="form-grid">
+          <label>Age (years)<input name="age" type="number" min="19" max="78" required></label>
+          <label>Sex used by equation<select name="sex" required><option value="">Select</option><option value="5">Male</option><option value="-161">Female</option></select></label>
+          <label>Height (cm)<input name="height" type="number" min="50" max="300" step="0.1" inputmode="decimal" required></label>
+          <label>Weight (kg)<input name="weight" type="number" min="20" max="700" step="0.1" inputmode="decimal" required></label>
+        </div>
+        <label>Activity level<select name="activity">
+          <option value="1.2">Sedentary · Little or no exercise</option>
+          <option value="1.375">Light · Exercise 1–3 days per week</option>
+          <option value="1.55">Moderate · Exercise 3–5 days per week</option>
+          <option value="1.725">Very active · Exercise 6–7 days per week</option>
+          <option value="1.9">Extra active · Strenuous work and training</option>
+        </select></label>
+        <button class="primary">Calculate</button>
+        <p class="small">Uses the <a href="https://pubmed.ncbi.nlm.nih.gov/2305711/" target="_blank" rel="noopener">Mifflin–St Jeor equation</a> with an activity multiplier. Calorie needs vary by individual.</p>
+      </form>
+      <div id="estimate-result" class="estimate" hidden>
+        <p id="estimate-copy" aria-live="polite"></p>
+        <button type="button" id="use-estimate" class="secondary">Use maintenance estimate as goal</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Daily target</h2>
+      <p>Use your maintenance estimate or enter your own calorie goal.</p>
+      <form id="goal-form">
+        <label>Daily calories (kcal)<input name="calories" type="number" min="1" max="20000" inputmode="numeric" required></label>
+        <button class="primary">Save goal</button>
+        <output id="goal-status" class="small" aria-live="polite"></output>
+      </form>
+    </div>
+  </div>
+</section>
+<section id="progress" hidden>
+  <div class="page-heading"><h1>Progress</h1></div>
+  <div class="card">
+    <h2>Last 7 days</h2>
+    <p>Daily calorie totals through today.</p>
+    <div id="chart" class="chart"></div>
+    <p class="small" id="week-summary"></p>
+  </div>
+</section>
+<p class="privacy">Your diary and goal are saved in this browser.</p>
+<button type="button" class="secondary install-app" id="install-app" hidden>Install CalorieDesk</button>
+<p id="announcement" class="sr" role="status"></p>
+</main>
+<dialog id="food-dialog" aria-labelledby="food-title">
+  <form id="food-form">
+    <div class="dialog-heading"><h2 id="food-title">Log food</h2><button type="button" id="close-dialog" class="icon" aria-label="Close">×</button></div>
+    <div id="food-tools" class="food-tools" aria-label="Food entry methods">
+      <button type="button" class="secondary" id="open-ingredients">Add ingredients</button>
+      <button type="button" class="secondary" id="open-photo">Use a photo</button>
+    </div>
+    <label>Meal<select name="meal" required></select></label>
+    <label>Food or drink<input name="food" type="text" maxlength="100" placeholder="e.g. Yoghurt and berries" required></label>
+    <label>Calories for your portion (kcal)<input name="calories" type="number" min="0" max="20000" step="1" inputmode="numeric" required></label>
+    <label id="recent-label" hidden>Copy a recent food<select name="recent"><option value="">Choose a recent entry</option></select></label>
+    <button class="primary">Save food</button>
+  </form>
+</dialog>
+<dialog id="ingredient-dialog" aria-labelledby="ingredient-title">
+  <div class="dialog-heading"><h2 id="ingredient-title">Calculate from ingredients</h2><button type="button" id="cancel-ingredients" class="icon" aria-label="Back to food entry">×</button></div>
+  <div class="tool-stack">
+    <label>Search for an ingredient<input id="ingredient-search" type="search" maxlength="100" placeholder="e.g. cooked white rice" autocomplete="off"></label>
+    <p id="ingredient-status" class="small tool-status" role="status"></p>
+    <div id="ingredient-results" class="search-results"></div>
+    <form id="ingredient-form" hidden>
+      <p id="ingredient-choice"></p>
+      <label>Ingredient weight (g)<input name="grams" type="number" inputmode="decimal" min="0.1" max="20000" step="0.1" required></label>
+      <output id="ingredient-calories" class="small" aria-live="polite"></output>
+      <button class="secondary">Add ingredient</button>
+    </form>
+    <ul id="ingredients-list" class="entries"></ul>
+    <div class="form-grid">
+      <label>Servings made<input id="recipe-servings" type="number" min="1" max="1000" value="1" inputmode="numeric" required></label>
+      <label>Servings eaten<input id="servings-eaten" type="number" min="0.01" max="1000" value="1" step="0.01" inputmode="decimal" required></label>
+    </div>
+    <p id="recipe-total" role="status">Add an ingredient to calculate calories.</p>
+    <button type="button" class="primary" id="use-recipe" disabled>Use calories in diary</button>
+    <p class="small">Food data from <a href="https://fdc.nal.usda.gov/download-datasets/" target="_blank" rel="noopener">USDA FoodData Central, SR Legacy</a>. Match the food and preparation, such as raw or cooked, to what you weighed.</p>
+  </div>
+</dialog>
+<dialog id="photo-dialog" aria-labelledby="photo-title">
+  <div class="dialog-heading"><h2 id="photo-title">Use a photo</h2><button type="button" id="cancel-photo" class="icon" aria-label="Back to food entry">×</button></div>
+  <div class="tool-stack">
+    <h3>Nutrition label</h3>
+    <p class="small">Choose a clear photo of the nutrition panel. Text recognition runs in this browser. Check the result against the label before using it.</p>
+    <label>Nutrition label photo<input type="file" id="label-image" accept="image/*"></label>
+    <button type="button" id="scan-label" class="secondary" disabled>Scan again</button>
+    <p id="photo-status" class="small tool-status" role="status"></p>
+    <div id="scan-result" class="tool-stack" hidden>
+      <label>Label text (correct any scan errors)<textarea id="label-text" rows="4"></textarea></label>
+      <label>Energy value from label<select id="label-energy"></select></label>
+      <form id="label-form">
+        <label>How was this value listed?<select name="basis" required><option value="">Select</option><option value="serve">Per serving</option><option value="100g">Per 100 g</option><option value="100ml">Per 100 mL</option></select></label>
+        <label><span id="label-amount-name">Amount eaten</span><input name="amount" type="number" min="0.01" max="20000" step="0.01" required inputmode="decimal"></label>
+        <output id="label-total" aria-live="polite"></output>
+        <button class="primary" id="use-label" disabled>Use calories in diary</button>
+      </form>
+    </div>
+    <div class="photo-plate">
+      <h3>Photo of a meal</h3>
+      <p class="small">Upload your meal photo in ChatGPT, then paste its food and calorie estimates below. Check portion sizes before saving.</p>
+      <a class="secondary" href="https://chatgpt.com/?q=Look%20at%20the%20meal%20photo%20I%20attach.%20Estimate%20calories%20for%20each%20visible%20component%20in%20the%20portion%20shown.%20State%20uncertain%20serving%20sizes%2C%20hidden%20oils%20or%20sauces%20separately%2C%20so%20I%20can%20verify%20them.%20Return%20a%20plain%20text%20code%20block%20with%20one%20row%20per%20food%20in%20the%20exact%20format%20Food%20name%20%7C%20calories%2C%20using%20only%20a%20number%20for%20calories.%20Do%20not%20put%20a%20total%2C%20header%2C%20bullets%20or%20commentary%20inside%20the%20code%20block." target="_blank" rel="noopener">Open ChatGPT for a meal photo</a>
+      <label>Meal photo estimates<textarea id="meal-estimates" rows="3" maxlength="4000" placeholder="Cooked rice | 195"></textarea></label>
+      <output id="meal-estimate-total" aria-live="polite"></output>
+      <button type="button" class="primary" id="use-meal-estimate" disabled>Use meal estimate in diary</button>
+    </div>
+  </div>
+</dialog>
+</body>
+</html>

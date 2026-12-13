@@ -1,0 +1,356 @@
+'use strict';
+
+const ingredientDialog = byId('ingredient-dialog');
+const photoDialog = byId('photo-dialog');
+const ingredientSearch = byId('ingredient-search');
+const ingredientForm = byId('ingredient-form');
+const labelImage = byId('label-image');
+const labelForm = byId('label-form');
+const labelEnergy = byId('label-energy');
+const mealEstimates = byId('meal-estimates');
+const scanButton = byId('scan-label');
+const assetRoot = new URL('./ocr/', document.currentScript.src);
+let catalogue;
+let selectedIngredient;
+let recipe = [];
+let scanGeneration = 0;
+let recogniserScript;
+
+function returnToFood(dialog, filled = false) {
+  dialog.close();
+  foodDialog.showModal();
+  if (filled) foodForm.elements.food.focus();
+}
+
+function setFoodCalories(dialog, calories, suggestedName = '') {
+  if (!foodForm.elements.food.value.trim()) {
+    foodForm.elements.food.value = suggestedName.slice(0, 100);
+    foodForm.elements.food.setCustomValidity('');
+  }
+  foodForm.elements.calories.value = Math.round(calories);
+  returnToFood(dialog, true);
+}
+
+function searchWords(value) {
+  return value.toLowerCase().replace(/\byoghurt\b/g, 'yogurt').replace(/\bchilli\b/g, 'chili')
+    .replace(/[^a-z0-9 ]/g, ' ').trim().split(/\s+/).filter(Boolean);
+}
+
+function loadCatalogue() {
+  catalogue ??= fetch('./foods.json').then(response => {
+    if (!response.ok) throw Error('Food catalogue unavailable');
+    return response.json();
+  }).then(rows => rows.map(([id, name, kcal]) => ({ id, name, kcal, words: searchWords(name) })))
+    .catch(error => {
+      catalogue = undefined;
+      throw error;
+    });
+  return catalogue;
+}
+
+async function showIngredientResults() {
+  const query = ingredientSearch.value;
+  const terms = searchWords(query);
+  const status = byId('ingredient-status');
+  const results = byId('ingredient-results');
+  results.replaceChildren();
+  selectedIngredient = null;
+  ingredientForm.hidden = true;
+  if (query.trim().length < 2 || terms.length === 0) {
+    status.textContent = '';
+    return;
+  }
+  status.textContent = 'Searching food database…';
+  try {
+    const foods = await loadCatalogue();
+    if (query !== ingredientSearch.value || !ingredientDialog.open) return;
+    const matches = foods.filter(food => terms.every(term => food.words.some(word => word.startsWith(term))));
+    const rank = food => food.words.length - terms.filter(term => food.words.includes(term)).length * 5;
+    matches.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+    status.textContent = matches.length ? '' : 'No matches. Try a simpler ingredient name.';
+    results.replaceChildren(...matches.slice(0, 12).map(food =>
+      button(`${food.name} · ${number.format(food.kcal)} kcal per 100 g`, () => {
+        selectedIngredient = food;
+        byId('ingredient-choice').textContent = food.name;
+        results.replaceChildren();
+        status.textContent = '';
+        ingredientForm.reset();
+        byId('ingredient-calories').textContent = '';
+        ingredientForm.hidden = false;
+        ingredientForm.elements.grams.focus();
+      })));
+  } catch {
+    if (query === ingredientSearch.value && ingredientDialog.open) {
+      status.textContent = 'Could not load the food database. Edit your search to try again.';
+    }
+  }
+}
+
+function renderRecipe() {
+  byId('ingredients-list').replaceChildren(...recipe.map((item, index) => {
+    const row = element('li', '', 'entry');
+    row.append(
+      element('span', item.name, 'entry-name'),
+      element('span', number.format(item.grams) + ' g'),
+      button('Remove', () => {
+        recipe.splice(index, 1);
+        renderRecipe();
+        ingredientSearch.focus();
+      }, 'Remove ' + item.name)
+    );
+    return row;
+  }));
+  updateRecipeTotal();
+}
+
+function updateRecipeTotal() {
+  const recipeTotal = byId('recipe-total');
+  const made = byId('recipe-servings');
+  const eaten = byId('servings-eaten');
+  const whole = recipe.reduce((sum, item) => sum + item.grams * item.kcal / 100, 0);
+  const portion = whole * eaten.valueAsNumber / made.valueAsNumber;
+  const use = byId('use-recipe');
+  use.disabled = true;
+  if (!recipe.length) {
+    recipeTotal.textContent = 'Add an ingredient to calculate calories.';
+  } else if (!made.validity.valid || !eaten.validity.valid || eaten.valueAsNumber > made.valueAsNumber) {
+    recipeTotal.textContent = 'Enter how many servings were made and how many you ate.';
+  } else if (Math.round(portion) > 20000) {
+    recipeTotal.textContent = 'The portion exceeds the diary limit. Check the weights and servings.';
+  } else {
+    recipeTotal.textContent = `${number.format(Math.round(portion))} kcal eaten · ${number.format(Math.round(whole))} kcal for the full recipe`;
+    use.disabled = false;
+    return portion;
+  }
+}
+
+byId('open-ingredients').addEventListener('click', () => {
+  foodDialog.close();
+  recipe = [];
+  ingredientSearch.value = '';
+  byId('recipe-servings').value = 1;
+  byId('servings-eaten').value = 1;
+  ingredientDialog.showModal();
+  showIngredientResults();
+  renderRecipe();
+  ingredientSearch.focus();
+});
+ingredientSearch.addEventListener('input', showIngredientResults);
+ingredientForm.elements.grams.addEventListener('input', event => {
+  const grams = event.target;
+  byId('ingredient-calories').textContent = selectedIngredient && grams.validity.valid
+    ? number.format(Math.round(grams.valueAsNumber * selectedIngredient.kcal / 100)) + ' kcal'
+    : '';
+});
+ingredientForm.addEventListener('submit', event => {
+  event.preventDefault();
+  if (!selectedIngredient) return;
+  recipe.push({ ...selectedIngredient, grams: ingredientForm.elements.grams.valueAsNumber });
+  ingredientSearch.value = '';
+  showIngredientResults();
+  renderRecipe();
+  ingredientSearch.focus();
+});
+byId('recipe-servings').addEventListener('input', updateRecipeTotal);
+byId('servings-eaten').addEventListener('input', updateRecipeTotal);
+byId('use-recipe').addEventListener('click', () => {
+  const portion = updateRecipeTotal();
+  if (Number.isFinite(portion)) {
+    const name = recipe.length === 1 ? recipe[0].name : '';
+    setFoodCalories(ingredientDialog, portion, name);
+  }
+});
+
+function addScript() {
+  recogniserScript ??= new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = new URL('tesseract.min.js', assetRoot);
+    script.onload = resolve;
+    script.onerror = () => {
+      script.remove();
+      reject(Error('Unable to load text recognition'));
+    };
+    document.head.append(script);
+  }).catch(error => {
+    recogniserScript = undefined;
+    throw error;
+  });
+  return recogniserScript;
+}
+
+function readEnergyValues(text) {
+  const matches = [];
+  for (const line of text.split(/\r?\n/)) {
+    const values = [...line.matchAll(/\b(\d[\d.,]*)\s*(kcal|kj|calories)\b/gi)];
+    const usCalories = line.match(/^\s*calories\s*[: ]\s*(\d[\d.,]*)\s*$/i);
+    if (usCalories) values.push([usCalories[0], usCalories[1], 'kcal']);
+    const bases = [
+      [/\bper\s+(?:serving|serve)\b/i, 'serve'],
+      [/\bper\s+100\s*g\b/i, '100g'],
+      [/\bper\s+100\s*m[lL]\b/i, '100ml'],
+    ].filter(([pattern]) => pattern.test(line));
+    const basis = usCalories ? 'serve' : values.length === 1 && bases.length === 1 ? bases[0][1] : '';
+    for (const [, digits, rawUnit] of values) {
+      const quantity = Number(digits.replace(/,(?=\d{3}(?:[.,]|$))/g, '').replace(',', '.'));
+      if (!Number.isFinite(quantity)) continue;
+      const unit = rawUnit.toLowerCase() === 'kj' ? 'kJ' : 'kcal';
+      matches.push({
+        label: number.format(quantity) + ' ' + unit,
+        kcal: unit === 'kJ' ? quantity / 4.184 : quantity,
+        basis,
+      });
+    }
+  }
+  return [...new Map(matches.map(choice => [choice.label + choice.basis, choice])).values()];
+}
+
+function updateLabelTotal() {
+  const basis = labelForm.elements.basis.value;
+  const amount = labelForm.elements.amount;
+  const labels = { serve: 'Servings eaten', '100g': 'Amount eaten (g)', '100ml': 'Amount consumed (mL)' };
+  byId('label-amount-name').textContent = labels[basis] || 'Amount eaten';
+  const calories = labelEnergy.value && basis && amount.validity.valid
+    ? Math.round(Number(labelEnergy.value) * amount.valueAsNumber / (basis === 'serve' ? 1 : 100))
+    : null;
+  const usable = Number.isFinite(calories) && calories <= 20000;
+  byId('use-label').disabled = !usable;
+  byId('label-total').textContent = usable
+    ? number.format(calories) + ' kcal for your portion'
+    : Number.isFinite(calories) ? 'Check the energy value and portion.' : 'Choose the energy value and enter your portion.';
+  return usable ? calories : null;
+}
+
+function resetLabelAmount() {
+  labelForm.elements.amount.value = labelForm.elements.basis.value === 'serve' ? '1' : '';
+}
+
+function chooseEnergy() {
+  const basis = labelEnergy.selectedOptions[0]?.dataset.basis;
+  const basisField = labelForm.elements.basis;
+  if (basisField.value !== (basis || '')) {
+    basisField.value = basis || '';
+    resetLabelAmount();
+  }
+  updateLabelTotal();
+}
+
+function updateEnergyChoices() {
+  const choices = readEnergyValues(byId('label-text').value);
+  const bases = { serve: 'per serving', '100g': 'per 100 g', '100ml': 'per 100 mL' };
+  labelEnergy.replaceChildren(new Option('Choose the matching value', ''), ...choices.map(choice => {
+    const label = choice.basis ? choice.label + ' ' + bases[choice.basis] : choice.label;
+    const option = new Option(label, choice.kcal);
+    option.dataset.basis = choice.basis;
+    return option;
+  }));
+  const servingChoices = choices.filter(choice => choice.basis === 'serve');
+  const suggested = choices.length === 1 ? choices[0]
+    : servingChoices.length === 1 ? servingChoices[0] : null;
+  if (suggested) labelEnergy.selectedIndex = choices.indexOf(suggested) + 1;
+  labelForm.hidden = choices.length === 0;
+  labelEnergy.parentElement.hidden = choices.length === 0;
+  byId('photo-status').textContent = choices.length
+    ? 'Check the energy value and whether it is per serving or per 100 g/mL.'
+    : 'If the scan misread the energy row, correct the number and unit below (for example, 418 kJ).';
+  chooseEnergy();
+}
+
+function parseMealEstimate(text) {
+  const lines = text.trim().split(/\r?\n/).filter(line => line.trim() && !/^\s*```(?:text)?\s*$/i.test(line));
+  const foods = lines.map(line => line.match(/^\s*([^|\r\n]{1,100})\|\s*(\d+(?:\.\d+)?)\s*(?:kcal)?\s*$/i));
+  if (!foods.length || foods.some(food => !food || !food[1].trim())) return null;
+  const calories = Math.round(foods.reduce((sum, food) => sum + Number(food[2]), 0));
+  return calories <= 20000 ? { calories, name: foods.map(food => food[1].trim()).join(', ') } : null;
+}
+
+function updateMealEstimate() {
+  const result = parseMealEstimate(mealEstimates.value);
+  byId('use-meal-estimate').disabled = !result;
+  byId('meal-estimate-total').textContent = result
+    ? number.format(result.calories) + ' kcal estimated'
+    : mealEstimates.value.trim() ? 'Use one line per food, for example Cooked rice | 195.' : '';
+  return result;
+}
+
+function resetScan() {
+  scanGeneration++;
+  byId('scan-result').hidden = true;
+  scanButton.disabled = !labelImage.files.length;
+  byId('photo-status').textContent = '';
+}
+
+async function scanLabel() {
+  const image = labelImage.files[0];
+  if (!image) return;
+  const status = byId('photo-status');
+  if (image.size > 15 * 1024 * 1024) {
+    status.textContent = 'Choose a photo smaller than 15 MB.';
+    return;
+  }
+  const generation = ++scanGeneration;
+  const active = () => generation === scanGeneration && photoDialog.open;
+  scanButton.disabled = true;
+  byId('scan-result').hidden = true;
+  status.textContent = 'Loading text recognition…';
+  let worker;
+  try {
+    await addScript();
+    if (!active()) return;
+    worker = await Tesseract.createWorker('eng', 1, {
+      workerPath: new URL('worker.min.js', assetRoot).href,
+      corePath: new URL('tesseract-core-lstm.wasm.js', assetRoot).href,
+      langPath: assetRoot.href.replace(/\/$/, ''),
+      workerBlobURL: false
+    });
+    if (!active()) return;
+    status.textContent = 'Reading the nutrition label…';
+    const { data: { text } } = await worker.recognize(image);
+    if (!active()) return;
+    byId('label-text').value = text.trim();
+    byId('scan-result').hidden = false;
+    updateEnergyChoices();
+  } catch {
+    if (active()) status.textContent = 'Could not read that photo. Try a clear JPEG or PNG of the label.';
+  } finally {
+    if (active()) scanButton.disabled = false;
+    if (worker) await worker.terminate();
+  }
+}
+
+byId('open-photo').addEventListener('click', () => {
+  foodDialog.close();
+  labelImage.value = '';
+  labelForm.reset();
+  byId('label-amount-name').textContent = 'Amount eaten';
+  resetScan();
+  mealEstimates.value = '';
+  updateMealEstimate();
+  photoDialog.showModal();
+});
+labelImage.addEventListener('change', () => {
+  resetScan();
+  scanLabel();
+});
+byId('label-text').addEventListener('input', updateEnergyChoices);
+scanButton.addEventListener('click', scanLabel);
+labelEnergy.addEventListener('change', chooseEnergy);
+labelForm.elements.basis.addEventListener('input', resetLabelAmount);
+labelForm.addEventListener('input', updateLabelTotal);
+labelForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const calories = updateLabelTotal();
+  if (calories !== null) setFoodCalories(photoDialog, calories);
+});
+mealEstimates.addEventListener('input', updateMealEstimate);
+byId('use-meal-estimate').addEventListener('click', () => {
+  const result = updateMealEstimate();
+  if (result) setFoodCalories(photoDialog, result.calories, result.name);
+});
+
+for (const [dialog, close] of [[ingredientDialog, 'cancel-ingredients'], [photoDialog, 'cancel-photo']]) {
+  byId(close).addEventListener('click', () => returnToFood(dialog));
+  dialog.addEventListener('cancel', event => {
+    event.preventDefault();
+    returnToFood(dialog);
+  });
+}

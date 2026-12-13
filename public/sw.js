@@ -1,0 +1,56 @@
+'use strict';
+
+const prefix = 'calorie-diary-';
+// Bump when changing any bundled app asset to replace the offline copy.
+const version = 'v2';
+const shellCache = prefix + 'shell-' + version;
+const photoCache = prefix + 'ocr-' + version;
+const shell = new Set([
+  '/', '/style.css', '/app.js', '/food-tools.js', '/pwa.js', '/foods.json',
+  '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png',
+  '/icons/icon-maskable-512.png', '/icons/apple-touch-icon.png',
+]);
+const photoAssets = new Set([
+  '/ocr/tesseract.min.js', '/ocr/worker.min.js', '/ocr/tesseract-core-lstm.wasm.js', '/ocr/eng.traineddata.gz',
+]);
+
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(shellCache).then(cache =>
+    cache.addAll([...shell].map(path => new Request(path, { cache: 'reload' })))
+  ));
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const names = await caches.keys();
+    await Promise.all(names.filter(name => name.startsWith(prefix) && name !== shellCache && name !== photoCache)
+      .map(name => caches.delete(name)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+
+  if (request.mode === 'navigate' && (url.pathname === '/' || url.pathname === '/index.html')) {
+    event.respondWith(fromCache('/', shellCache));
+  } else if (shell.has(url.pathname)) {
+    event.respondWith(fromCache(url.pathname, shellCache));
+  } else if (photoAssets.has(url.pathname)) {
+    event.respondWith(fromCache(url.pathname, photoCache));
+  }
+});
+
+async function fromCache(path, name) {
+  const cache = await caches.open(name);
+  const cached = await cache.match(path);
+  if (cached) return cached;
+  const response = await fetch(path);
+  if (response.ok && !response.redirected) {
+    // A device with unavailable storage can still use the online response.
+    await cache.put(path, response.clone()).catch(() => {});
+  }
+  return response;
+}
