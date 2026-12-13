@@ -57,7 +57,7 @@ h3 { font-size: 1.02rem; letter-spacing: -.02em; }
 .icon { min-width: 2.75rem; padding: 0 .38rem; font-size: 1.42rem; line-height: 1; }
 .diary-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; }
 .date-bar { display: flex; align-items: center; gap: .45rem; }
-.date-bar input { width: auto; min-height: 2.75rem; }
+.date-bar input { width: 9.6rem; min-height: 2.75rem; }
 .date-bar .icon { background: var(--surface); }
 .date-bar .text-button { padding-inline: .55rem; }
 .summary {
@@ -196,6 +196,8 @@ dialog::backdrop { background: #14234478; }
   }
   nav button { padding-inline: .2rem; font-size: .81rem; }
   main { padding-bottom: calc(5.3rem + env(safe-area-inset-bottom)); }
+  .diary-heading { grid-template-columns: minmax(0, 1fr) auto; }
+  .date-bar { grid-column: 1 / -1; }
   .diary-grid, .meal-grid, .two-col { grid-template-columns: 1fr; }
   .diary-grid { gap: 0; }
   .activity-link { display: inline; font-size: .85rem; font-weight: 650; }
@@ -205,9 +207,8 @@ dialog::backdrop { background: #14234478; }
   dialog { max-height: 91dvh; }
 }
 @media (max-width: 480px) {
-  .diary-heading { grid-template-columns: minmax(0, 1fr) auto; }
   .diary-heading > .primary { padding-inline: .6rem; }
-  .date-bar { grid-column: 1 / -1; gap: .16rem; }
+  .date-bar { gap: .16rem; }
   .date-bar input { padding-inline: .3rem; }
   .date-bar .icon { min-width: 2.2rem; }
   .date-bar .text-button { padding-inline: .3rem; }
