@@ -27,6 +27,20 @@ let editingId = null;
 let openedFromQuickLog = false;
 let estimate = null;
 
+let featuresRequest;
+function optionalFeatures() {
+  featuresRequest ??= fetch('/api/features')
+    .then(response => {
+      if (!response.ok) throw new Error('Feature status is unavailable.');
+      return response.json();
+    })
+    .catch(() => {
+      featuresRequest = undefined;
+      return {};
+    });
+  return featuresRequest;
+}
+
 function dateKey(date) {
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');

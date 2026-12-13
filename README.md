@@ -10,6 +10,16 @@ This package contains the CalorieDesk web app and its ingredient catalogue, nutr
 
 The app sends only the barcode to the lookup endpoint. The Worker uses [Open Food Facts](https://world.openfoodfacts.org/), a community-maintained catalogue. Lookup needs internet access. Camera scanning also needs a secure context and a browser that supports barcode detection. Manual barcode entry is available on other browsers.
 
+## Optional Australian barcode lookup and AI label reading
+
+For FatSecret, request trial access to the Australian dataset with barcode and localization scopes. Confirm that the account's OAuth IP allowlist works with your Worker's outbound IP setup before rollout. Store the Client ID and Client Secret as Worker secrets named `FATSECRET_CLIENT_ID` and `FATSECRET_CLIENT_SECRET`. CalorieDesk checks Open Food Facts first. FatSecret matches display a product name temporarily and direct the user to the label scanner for diary nutrition. CalorieDesk does not save the FatSecret match or its nutrient data. See the [FatSecret storage rules](https://platform.fatsecret.com/docs/guides/storable-data).
+
+For AI label reading, add a billed OpenAI API project key as the `OPENAI_API_KEY` Worker secret and a separate randomly generated `LABEL_AI_ACCESS_CODE` secret of at least 16 characters. Enter the access code in **Try AI label reading** after selecting a label photo. The optional scan sends that photo to OpenAI. Users review the extracted column and portion before saving. The standard label scanner runs in the browser.
+
+Set secrets under **Workers & Pages → caloriedesk → Settings → Variables and Secrets**, or use `npx wrangler secret put NAME`. For local development, put the same variables in `.dev.vars`. Keep secrets out of Git and share the separate AI access code only with intended users.
+
+To evaluate the Australian dataset before purchase, scan 20–30 products you regularly buy, starting with known misses. Record how many return usable Open Food Facts nutrition, how many only identify a product through FatSecret, and how many still require the label. Keep the store and exact package variant constant when comparing.
+
 ## Preview locally
 
 From the project folder in a terminal with Node.js 22 or newer:

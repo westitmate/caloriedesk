@@ -34,6 +34,9 @@ byId('open-barcode').addEventListener('click', () => {
   clearBarcodeLookup();
   barcodeDialog.showModal();
   barcodeForm.elements.code.focus();
+  optionalFeatures().then(features => {
+    byId('fatsecret-terms').hidden = !features.australianLookup;
+  });
 });
 barcodeLabelFallback.addEventListener('click', () => openPhotoTool(barcodeDialog, true));
 byId('close-barcode').addEventListener('click', () => returnToFood(barcodeDialog));
@@ -60,6 +63,11 @@ barcodeForm.addEventListener('submit', async event => {
     if (barcodeRequest !== request || !barcodeDialog.open) return;
     if (!response.ok) {
       barcodeStatus.textContent = data.error ?? 'Product lookup failed.';
+      barcodeLabelFallback.hidden = false;
+      return;
+    }
+    if (data.source === 'fatsecret') {
+      barcodeStatus.textContent = data.product + ' · Match from FatSecret Australia. Scan the package label to log its nutrition.';
       barcodeLabelFallback.hidden = false;
       return;
     }

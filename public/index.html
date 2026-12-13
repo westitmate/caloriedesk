@@ -258,6 +258,15 @@
     <label>Nutrition label photo<input type="file" id="label-image" accept="image/*"></label>
     <button type="button" id="scan-label" class="secondary" disabled>Scan again</button>
     <p id="photo-status" class="small tool-status" role="status"></p>
+    <details id="label-ai-options" class="activity-details" hidden>
+      <summary>Try AI label reading</summary>
+      <p class="small">This sends the selected label photo to OpenAI. Compare the result with the printed panel before logging it.</p>
+      <form id="label-ai-form">
+        <label>AI access code<input name="code" type="password" autocomplete="off" maxlength="256" required></label>
+        <button class="secondary">Read label with AI</button>
+      </form>
+      <p id="label-ai-status" class="small tool-status" role="status"></p>
+    </details>
     <div id="scan-result" class="tool-stack" hidden>
       <label>Label text (correct any scan errors)<textarea id="label-text" rows="4"></textarea></label>
       <label>Energy value from label<select id="label-energy"></select></label>
@@ -265,7 +274,7 @@
         <label>How was this value listed?<select name="basis" required><option value="">Select</option><option value="serve">Per serving</option><option value="100g">Per 100 g</option><option value="100ml">Per 100 mL</option></select></label>
         <label><span id="label-amount-name">Amount eaten</span><input name="amount" type="number" min="0.01" max="20000" step="0.01" required inputmode="decimal"></label>
         <output id="label-total" aria-live="polite"></output>
-        <button class="primary" id="use-label" disabled>Use calories in diary</button>
+        <button class="primary" id="use-label" disabled>Use nutrition in diary</button>
       </form>
     </div>
     <div class="photo-plate" id="meal-photo-tools">
@@ -305,7 +314,7 @@
       <output id="barcode-total" class="small" aria-live="polite"></output>
       <button class="primary">Use portion in diary</button>
     </form>
-    <p class="small">Lookup uses <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener">Open Food Facts</a>. Check the product and its nutrition against the pack.</p>
+    <p class="small">Lookup uses <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener">Open Food Facts</a>. <span id="fatsecret-terms" hidden>Unmatched barcodes are checked with FatSecret Australia. By using this lookup, you agree to the <a href="https://platform.fatsecret.com/terms" target="_blank" rel="noopener">FatSecret terms of use</a>. </span>Check the product and its nutrition against the pack.</p>
   </div>
 </dialog>
 </body>

@@ -9,12 +9,17 @@ const labelForm = byId('label-form');
 const labelEnergy = byId('label-energy');
 const mealEstimates = byId('meal-estimates');
 const scanButton = byId('scan-label');
+const labelAIOptions = byId('label-ai-options');
+const labelAIForm = byId('label-ai-form');
+const labelAIStatus = byId('label-ai-status');
+const labelBases = { serve: 'per serving', '100g': 'per 100 g', '100ml': 'per 100 mL' };
 const assetRoot = new URL('./ocr/', document.currentScript.src);
 let catalogue;
 let selectedIngredient;
 let recipe = [];
 let scanGeneration = 0;
 let recogniserScript;
+let aiLabelRequest;
 
 function returnToFood(dialog, filled = false) {
   dialog.close();
@@ -227,6 +232,10 @@ function readEnergyValues(text) {
       [/\bper\s+100\s*m[lL]\b/i, '100ml'],
     ].filter(([pattern]) => pattern.test(line));
     const basis = usCalories ? 'serve' : values.length === 1 && bases.length === 1 ? bases[0][1] : '';
+    const macros = Object.fromEntries(macroKeys.flatMap(key => {
+      const match = line.match(new RegExp('\\|\\s*' + macroNames[key] + '\\s+(\\d+(?:\\.\\d+)?)\\s*g\\b', 'i'));
+      return match ? [[key, Number(match[1])]] : [];
+    }));
     for (const [, digits, rawUnit] of values) {
       const quantity = Number(digits.replace(/,(?=\d{3}(?:[.,]|$))/g, '').replace(',', '.'));
       if (!Number.isFinite(quantity)) continue;
@@ -235,6 +244,7 @@ function readEnergyValues(text) {
         label: number.format(quantity) + ' ' + unit,
         kcal: unit === 'kJ' ? quantity / 4.184 : quantity,
         basis,
+        macros,
       });
     }
   }
@@ -246,15 +256,19 @@ function updateLabelTotal() {
   const amount = labelForm.elements.amount;
   const labels = { serve: 'Servings eaten', '100g': 'Amount eaten (g)', '100ml': 'Amount consumed (mL)' };
   byId('label-amount-name').textContent = labels[basis] || 'Amount eaten';
-  const calories = labelEnergy.value && basis && amount.validity.valid
-    ? Math.round(Number(labelEnergy.value) * amount.valueAsNumber / (basis === 'serve' ? 1 : 100))
+  const selected = labelEnergy.selectedOptions[0];
+  const factor = amount.valueAsNumber / (basis === 'serve' ? 1 : 100);
+  const portion = labelEnergy.value && basis && amount.validity.valid
+    ? portionOf({ calories: Number(labelEnergy.value), macros: selected.macros }, factor)
     : null;
-  const usable = Number.isFinite(calories) && calories <= 20000;
+  const usable = portion && validPortion(portion);
   byId('use-label').disabled = !usable;
+  const macrosSummary = usable ? macroKeys.filter(key => Number.isFinite(portion.macros[key]))
+    .map(key => macroNames[key] + ' ' + grams.format(portion.macros[key]) + ' g') : [];
   byId('label-total').textContent = usable
-    ? number.format(calories) + ' kcal for your portion'
-    : Number.isFinite(calories) ? 'Check the energy value and portion.' : 'Choose the energy value and enter your portion.';
-  return usable ? calories : null;
+    ? [number.format(portion.calories) + ' kcal for your portion', ...macrosSummary].join(' · ')
+    : portion ? 'Check the nutrition values and portion.' : 'Choose the energy value and enter your portion.';
+  return usable ? portion : null;
 }
 
 function resetLabelAmount() {
@@ -273,11 +287,11 @@ function chooseEnergy() {
 
 function updateEnergyChoices() {
   const choices = readEnergyValues(byId('label-text').value);
-  const bases = { serve: 'per serving', '100g': 'per 100 g', '100ml': 'per 100 mL' };
   labelEnergy.replaceChildren(new Option('Choose the matching value', ''), ...choices.map(choice => {
-    const label = choice.basis ? choice.label + ' ' + bases[choice.basis] : choice.label;
+    const label = choice.basis ? choice.label + ' ' + labelBases[choice.basis] : choice.label;
     const option = new Option(label, choice.kcal);
     option.dataset.basis = choice.basis;
+    option.macros = choice.macros;
     return option;
   }));
   const servingChoices = choices.filter(choice => choice.basis === 'serve');
@@ -311,6 +325,12 @@ function updateMealEstimate() {
 
 function resetScan() {
   scanGeneration++;
+  aiLabelRequest?.abort();
+  aiLabelRequest = undefined;
+  labelAIOptions.hidden = true;
+  labelAIOptions.open = false;
+  labelAIStatus.textContent = '';
+  labelAIForm.querySelector('button').disabled = false;
   byId('scan-result').hidden = true;
   scanButton.disabled = !labelImage.files.length;
   byId('photo-status').textContent = '';
@@ -322,6 +342,7 @@ async function scanLabel() {
   const status = byId('photo-status');
   if (image.size > 15 * 1024 * 1024) {
     status.textContent = 'Choose a photo smaller than 15 MB.';
+    revealLabelAI(image);
     return;
   }
   const generation = ++scanGeneration;
@@ -347,12 +368,78 @@ async function scanLabel() {
     byId('scan-result').hidden = false;
     updateEnergyChoices();
   } catch {
-    if (active()) status.textContent = 'Could not read that photo. Try a clear JPEG or PNG of the label.';
+    if (active()) {
+      status.textContent = 'Could not read that photo. Try a clear JPEG or PNG of the label, or type the printed energy below.';
+      byId('label-text').value = '';
+      byId('scan-result').hidden = false;
+      labelForm.hidden = true;
+      labelEnergy.parentElement.hidden = true;
+    }
   } finally {
-    if (active()) scanButton.disabled = false;
+    if (active()) {
+      scanButton.disabled = false;
+      revealLabelAI(image);
+    }
     if (worker) await worker.terminate();
   }
 }
+
+async function revealLabelAI(image) {
+  const features = await optionalFeatures();
+  if (photoDialog.open && labelImage.files[0] === image) labelAIOptions.hidden = !features.labelAI;
+}
+
+function aiLabelText(columns) {
+  return columns.map(column => {
+    const values = macroKeys.filter(key => Number.isFinite(column[key]))
+      .map(key => macroNames[key] + ' ' + column[key] + ' g');
+    return [column.energy + ' ' + column.unit + ' ' + labelBases[column.basis], ...values].join(' | ');
+  }).join('\n');
+}
+
+labelAIForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const image = labelImage.files[0];
+  if (!image || aiLabelRequest) return;
+  if (image.size > 5 * 1024 * 1024 || !['image/jpeg', 'image/png', 'image/webp'].includes(image.type)) {
+    labelAIStatus.textContent = 'Choose a JPEG, PNG or WebP photo smaller than 5 MB.';
+    return;
+  }
+  const request = new AbortController();
+  aiLabelRequest = request;
+  const active = () => aiLabelRequest === request && photoDialog.open;
+  const submit = labelAIForm.querySelector('button');
+  submit.disabled = true;
+  scanButton.disabled = true;
+  labelAIStatus.textContent = 'Reading the label with AI…';
+  try {
+    const response = await fetch('/api/label-ai', {
+      method: 'POST',
+      headers: { 'Content-Type': image.type, 'X-Label-Access-Code': labelAIForm.elements.code.value },
+      body: image,
+      signal: request.signal,
+    });
+    const result = await response.json();
+    if (!active()) return;
+    if (!response.ok) {
+      labelAIStatus.textContent = result.error ?? 'AI label reading failed.';
+      return;
+    }
+    byId('label-text').value = aiLabelText(result.columns);
+    byId('scan-result').hidden = false;
+    updateEnergyChoices();
+    labelAIStatus.textContent = 'AI result ready. Check or correct the values below.';
+    byId('label-text').focus();
+  } catch {
+    if (active()) labelAIStatus.textContent = 'AI label reading is unavailable. You can enter the values manually.';
+  } finally {
+    if (aiLabelRequest === request) {
+      aiLabelRequest = undefined;
+      submit.disabled = false;
+      scanButton.disabled = false;
+    }
+  }
+});
 
 function openPhotoTool(fromDialog, labelOnly = false) {
   fromDialog.close();
@@ -368,6 +455,12 @@ function openPhotoTool(fromDialog, labelOnly = false) {
   photoDialog.showModal();
   photoDialog.scrollTop = 0;
 }
+photoDialog.addEventListener('close', () => {
+  if (!photoDialog.open) {
+    resetScan();
+    labelAIForm.reset();
+  }
+});
 byId('open-photo').addEventListener('click', () => openPhotoTool(foodDialog));
 labelImage.addEventListener('change', () => {
   resetScan();
@@ -380,8 +473,8 @@ labelForm.elements.basis.addEventListener('input', resetLabelAmount);
 labelForm.addEventListener('input', updateLabelTotal);
 labelForm.addEventListener('submit', event => {
   event.preventDefault();
-  const calories = updateLabelTotal();
-  if (calories !== null) setFoodCalories(photoDialog, calories);
+  const portion = updateLabelTotal();
+  if (portion) setFoodCalories(photoDialog, portion.calories, '', portion.macros);
 });
 mealEstimates.addEventListener('input', updateMealEstimate);
 byId('use-meal-estimate').addEventListener('click', () => {
