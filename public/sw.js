@@ -2,11 +2,11 @@
 
 const prefix = 'calorie-diary-';
 // Bump when changing any bundled app asset to replace the offline copy.
-const version = 'v6';
+const version = 'v7';
 const shellCache = prefix + 'shell-' + version;
 const photoCache = prefix + 'ocr-' + version;
 const shell = new Set([
-  '/', '/style.css', '/app.js', '/food-tools.js', '/advanced.js', '/barcode.js', '/pwa.js', '/foods.json',
+  '/', '/style.css', '/icons.css', '/app.js', '/food-tools.js', '/advanced.js', '/barcode.js', '/pwa.js', '/foods.json',
   '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png',
   '/icons/icon-maskable-512.png', '/icons/apple-touch-icon.png',
 ]);

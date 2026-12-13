@@ -24,6 +24,7 @@ function readState() {
 let state = readState();
 let selectedDate = dateKey(new Date());
 let editingId = null;
+let openedFromQuickLog = false;
 let estimate = null;
 
 function dateKey(date) {
@@ -76,6 +77,12 @@ function button(label, action, accessibleLabel) {
   if (accessibleLabel) node.setAttribute('aria-label', accessibleLabel);
   node.addEventListener('click', action);
   return node;
+}
+
+function glyph(name) {
+  const icon = element('span', '', 'glyph glyph-' + name);
+  icon.setAttribute('aria-hidden', 'true');
+  return icon;
 }
 
 function metric(label, value) {
@@ -132,6 +139,7 @@ function renderDiary() {
   progress.value = Math.min(logged, progress.max);
   const percent = goal ? Math.round(100 * logged / goal) : 0;
   byId('calorie-ring').style.setProperty('--fill', Math.min(100, percent) + '%');
+  byId('summary').classList.toggle('above-goal', difference < 0 && Boolean(goal));
   byId('calorie-percent').textContent = goal ? number.format(percent) + '%' : number.format(logged);
   byId('calorie-ring-label').textContent = goal ? 'of allowance' : 'kcal logged';
 
@@ -140,8 +148,11 @@ function renderDiary() {
     const mealEntries = entries.filter(entry => entry.meal === meal);
     const card = element('section', '', 'card meal-card');
     const header = element('div', '', 'meal-heading');
-    header.append(element('h3', meal), element('span', number.format(total(mealEntries)) + ' kcal', 'meal-calories'));
     card.dataset.meal = meal.toLowerCase();
+    const title = element('h3', '', 'titled-icon');
+    title.append(glyph(card.dataset.meal), meal);
+    header.append(title);
+    if (mealEntries.length) header.append(element('span', number.format(total(mealEntries)) + ' kcal', 'meal-calories'));
     card.append(header);
     const nutrition = macroKeys.flatMap(key => {
       if (!mealEntries.length || !mealEntries.every(entry => Number.isFinite(entry.macros?.[key]))) return [];
@@ -165,7 +176,10 @@ function renderDiary() {
       card.append(element('p', 'No foods logged', 'empty'));
     }
     const actions = element('div', '', 'meal-actions');
-    actions.append(button('+ Add food', () => openFood(meal), 'Add food to ' + meal));
+    const add = button('Add food', () => openFood(meal), 'Add food to ' + meal);
+    add.classList.add('action-button');
+    add.prepend(glyph('plus'));
+    actions.append(add);
     const previous = state.entries.filter(entry => entry.date === stepDate(selectedDate, -1) && entry.meal === meal);
     if (!mealEntries.length && previous.length) {
       actions.append(button('Copy yesterday', () => copyMeal(previous), 'Copy ' + meal + ' from yesterday'));
@@ -175,8 +189,13 @@ function renderDiary() {
   }));
 }
 
-function openFood(meal, entry = null) {
+function focusMealButton(meal) {
+  byId('meals').querySelector('[data-meal="' + meal.toLowerCase() + '"] .meal-actions button').focus();
+}
+
+function openFood(meal, entry = null, fromQuickLog = false) {
   foodForm.reset();
+  openedFromQuickLog = fromQuickLog;
   foodForm.elements.food.setCustomValidity('');
   byId('food-tools').hidden = Boolean(entry);
   byId('favourite-label').hidden = Boolean(entry);
@@ -199,13 +218,14 @@ function openFood(meal, entry = null) {
   }
   byId('recent-label').hidden = Boolean(entry) || added.size === 0;
   foodDialog.showModal();
-  foodForm.elements.food.focus();
+  foodDialog.scrollTop = 0;
+  foodForm.elements.food.focus({ preventScroll: true });
 }
 
 function removeFood(entry) {
   const saved = save({ ...state, entries: state.entries.filter(item => item.id !== entry.id) });
   renderDiary();
-  byId('add-food').focus();
+  focusMealButton(entry.meal);
   announce(saveMessage(saved, entry.food + ' removed.'));
 }
 
@@ -343,7 +363,7 @@ for (const nav of document.querySelectorAll('[data-page]')) {
 }
 
 foodForm.elements.meal.replaceChildren(...meals.map(meal => new Option(meal, meal)));
-byId('add-food').addEventListener('click', () => openFood(meals[0]));
+byId('add-food').addEventListener('click', () => openFood(meals[0], null, true));
 byId('close-dialog').addEventListener('click', () => foodDialog.close());
 byId('previous-day').addEventListener('click', () => showDay(stepDate(selectedDate, -1)));
 byId('next-day').addEventListener('click', () => showDay(stepDate(selectedDate, 1)));
@@ -390,7 +410,8 @@ foodForm.addEventListener('submit', event => {
   const saved = save({ ...state, entries, savedFoods });
   foodDialog.close();
   renderDiary();
-  byId('add-food').focus();
+  if (openedFromQuickLog) byId('add-food').focus();
+  else focusMealButton(entry.meal);
   announce(saveMessage(saved, food + ' saved.'));
 });
 

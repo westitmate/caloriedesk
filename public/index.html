@@ -9,6 +9,7 @@
 <link rel="icon" href="/icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="icons.css">
 <script src="app.js" defer></script>
 <script src="food-tools.js" defer></script>
 <script src="advanced.js" defer></script>
@@ -19,37 +20,37 @@
 <header class="top"><div class="shell top-inner">
   <div class="brand"><img class="mark" src="/icons/icon-192.png" alt=""> <span>CalorieDesk<small>WestIT Mate</small></span></div>
   <nav aria-label="Main navigation">
-    <button type="button" data-page="diary" aria-current="page">Diary</button>
-    <button type="button" data-page="foods">Foods</button>
-    <button type="button" data-page="progress">Progress</button>
-    <button type="button" data-page="goals">Goals</button>
-    <button type="button" data-page="data">Data</button>
+    <button type="button" data-page="diary" aria-current="page"><span class="glyph glyph-diary" aria-hidden="true"></span><span>Diary</span></button>
+    <button type="button" data-page="foods"><span class="glyph glyph-foods" aria-hidden="true"></span><span>Foods</span></button>
+    <button type="button" data-page="progress"><span class="glyph glyph-progress" aria-hidden="true"></span><span>Progress</span></button>
+    <button type="button" data-page="goals"><span class="glyph glyph-goals" aria-hidden="true"></span><span>Goals</span></button>
+    <button type="button" data-page="data"><span class="glyph glyph-data" aria-hidden="true"></span><span>Data</span></button>
   </nav>
 </div></header>
 <main class="shell">
 <section id="diary">
   <div class="page-heading diary-heading">
     <h1>Daily diary</h1>
-    <button type="button" class="primary" id="add-food">+ Log food</button>
+    <button type="button" class="primary action-button" id="add-food"><span class="glyph glyph-plus" aria-hidden="true"></span>Log food</button>
     <div class="date-bar">
-      <button type="button" id="previous-day" class="icon" aria-label="Previous day">‹</button>
+      <button type="button" id="previous-day" class="icon" aria-label="Previous day"><span class="glyph glyph-previous" aria-hidden="true"></span></button>
       <label><span class="sr">Diary date</span><input id="diary-date" type="date"></label>
-      <button type="button" id="next-day" class="icon" aria-label="Next day">›</button>
+      <button type="button" id="next-day" class="icon" aria-label="Next day"><span class="glyph glyph-next" aria-hidden="true"></span></button>
       <button type="button" id="today" class="text-button">Today</button>
     </div>
   </div>
   <div class="summary" id="summary">
     <div class="summary-content">
-      <h2>Daily calories</h2>
+      <h2 class="summary-heading"><span class="glyph glyph-energy" aria-hidden="true"></span>Daily calories</h2>
       <div class="hero-value"><strong id="remaining">—</strong><span id="remaining-label">Set a goal to see calories left</span></div>
-      <div class="summary-stats">
-        <div><span>Logged</span><strong id="logged">0</strong></div>
-        <div><span>Allowance</span><strong id="target">—</strong></div>
-        <div><span>Exercise</span><strong id="exercise-summary">0</strong></div>
-      </div>
     </div>
     <div class="calorie-ring" id="calorie-ring" aria-hidden="true">
       <div class="ring-label"><strong id="calorie-percent">—</strong><span id="calorie-ring-label">of allowance</span></div>
+    </div>
+    <div class="summary-stats">
+      <div><span>Logged</span><strong id="logged">0</strong></div>
+      <div><span>Allowance</span><strong id="target">—</strong></div>
+      <div><span>Exercise</span><strong id="exercise-summary">0</strong></div>
     </div>
     <progress class="sr" id="calorie-meter" max="1" value="0" aria-label="Daily calorie goal consumed" hidden></progress>
   </div>
@@ -57,14 +58,14 @@
   <div class="metric-grid" id="daily-macros" aria-label="Daily macronutrients"></div>
   <div class="diary-grid">
     <div>
-      <div class="section-heading"><h2>Meals</h2><a class="activity-link" href="#activity-heading">Daily activity ↓</a></div>
+      <div class="section-heading"><h2>Meals</h2><a class="activity-link" href="#activity-heading">Daily activity<span class="glyph glyph-down" aria-hidden="true"></span></a></div>
       <div id="meals" class="meal-grid"></div>
     </div>
     <aside aria-labelledby="activity-heading">
       <div class="section-heading"><h2 id="activity-heading">Daily activity</h2></div>
       <div class="activity-grid">
         <div class="card activity-card">
-          <div class="meal-heading"><h3>Water</h3><span id="water-total"></span></div>
+          <div class="meal-heading"><h3 class="titled-icon water-heading"><span class="glyph glyph-water" aria-hidden="true"></span>Water</h3><span id="water-total"></span></div>
           <progress id="water-meter" max="1" value="0" aria-label="Water goal recorded" hidden></progress>
           <div id="water-actions" class="compact-actions"></div>
           <form id="water-form" class="inline-form">
@@ -73,7 +74,7 @@
           </form>
         </div>
         <div class="card activity-card">
-          <div class="meal-heading"><h3>Exercise</h3><span id="workout-total"></span></div>
+          <div class="meal-heading"><h3 class="titled-icon exercise-heading"><span class="glyph glyph-exercise" aria-hidden="true"></span>Exercise</h3><span id="workout-total"></span></div>
           <ul id="workout-list" class="entries"></ul>
           <form id="workout-form">
             <label>Activity<input name="activity" maxlength="100" placeholder="e.g. Brisk walk" required></label>
@@ -85,7 +86,7 @@
           </form>
         </div>
         <div class="card activity-card">
-          <div class="meal-heading"><h3>Weight</h3><span id="weight-total"></span></div>
+          <div class="meal-heading"><h3 class="titled-icon weight-heading"><span class="glyph glyph-weight" aria-hidden="true"></span>Weight</h3><span id="weight-total"></span></div>
           <form id="weight-form" class="inline-form">
             <label><span class="sr">Weight in kg</span><input name="weight" type="number" min="20" max="700" step="0.1" placeholder="kg" required></label>
             <button class="secondary">Save</button>
@@ -181,8 +182,8 @@
     <h2>Backup and restore</h2>
     <p>Download a backup of your diary, goals, exercise, water, weight and saved foods. Import a backup to merge its records into this browser.</p>
     <div class="backup-actions">
-      <button type="button" class="primary" id="export-diary">Download backup</button>
-      <button type="button" class="secondary" id="export-csv">Export diary CSV</button>
+      <button type="button" class="primary action-button" id="export-diary"><span class="glyph glyph-download" aria-hidden="true"></span><span>Download backup</span></button>
+      <button type="button" class="secondary action-button" id="export-csv"><span class="glyph glyph-csv" aria-hidden="true"></span><span>Export diary CSV</span></button>
       <label>Import backup<input type="file" id="import-diary" accept=".json,application/json"></label>
     </div>
     <p id="backup-status" class="small" role="status"></p>
@@ -194,11 +195,11 @@
 </main>
 <dialog id="food-dialog" aria-labelledby="food-title">
   <form id="food-form">
-    <div class="dialog-heading"><h2 id="food-title">Log food</h2><button type="button" id="close-dialog" class="icon" aria-label="Close">×</button></div>
+    <div class="dialog-heading"><h2 id="food-title">Log food</h2><button type="button" id="close-dialog" class="icon" aria-label="Close"><span class="glyph glyph-close" aria-hidden="true"></span></button></div>
     <div id="food-tools" class="food-tools" aria-label="Food entry methods">
-      <button type="button" class="secondary" id="open-ingredients">Search ingredients</button>
-      <button type="button" class="secondary" id="open-barcode">Barcode lookup</button>
-      <button type="button" class="secondary" id="open-photo">Use a photo</button>
+      <button type="button" class="secondary" id="open-ingredients"><span class="glyph glyph-ingredients" aria-hidden="true"></span><span>Search ingredients</span></button>
+      <button type="button" class="secondary" id="open-barcode"><span class="glyph glyph-barcode" aria-hidden="true"></span><span>Barcode lookup</span></button>
+      <button type="button" class="secondary" id="open-photo"><span class="glyph glyph-photo" aria-hidden="true"></span><span>Use a photo</span></button>
     </div>
     <label>Meal<select name="meal" required></select></label>
     <label>Food or drink<input name="food" type="text" maxlength="100" placeholder="e.g. Yoghurt and berries" required></label>
@@ -217,7 +218,7 @@
   </form>
 </dialog>
 <dialog id="ingredient-dialog" aria-labelledby="ingredient-title">
-  <div class="dialog-heading"><h2 id="ingredient-title">Calculate from ingredients</h2><button type="button" id="cancel-ingredients" class="icon" aria-label="Back to food entry">×</button></div>
+  <div class="dialog-heading"><h2 id="ingredient-title">Calculate from ingredients</h2><button type="button" id="cancel-ingredients" class="icon" aria-label="Back to food entry"><span class="glyph glyph-back" aria-hidden="true"></span></button></div>
   <div class="tool-stack">
     <label>Search for an ingredient<input id="ingredient-search" type="search" maxlength="100" placeholder="e.g. cooked white rice" autocomplete="off"></label>
     <p id="ingredient-status" class="small tool-status" role="status"></p>
@@ -243,7 +244,7 @@
   </div>
 </dialog>
 <dialog id="photo-dialog" aria-labelledby="photo-title">
-  <div class="dialog-heading"><h2 id="photo-title">Use a photo</h2><button type="button" id="cancel-photo" class="icon" aria-label="Back to food entry">×</button></div>
+  <div class="dialog-heading"><h2 id="photo-title">Use a photo</h2><button type="button" id="cancel-photo" class="icon" aria-label="Back to food entry"><span class="glyph glyph-back" aria-hidden="true"></span></button></div>
   <div class="tool-stack">
     <h3>Nutrition label</h3>
     <p class="small">Choose a clear photo of the nutrition panel. Text recognition runs in this browser. Check the result against the label before using it.</p>
@@ -272,7 +273,7 @@
 </dialog>
 <dialog id="saved-dialog" aria-labelledby="saved-title">
   <form id="saved-form">
-    <div class="dialog-heading"><h2 id="saved-title">Log saved food</h2><button type="button" id="close-saved" class="icon" aria-label="Close">×</button></div>
+    <div class="dialog-heading"><h2 id="saved-title">Log saved food</h2><button type="button" id="close-saved" class="icon" aria-label="Close"><span class="glyph glyph-close" aria-hidden="true"></span></button></div>
     <p id="saved-nutrition" class="small"></p>
     <label>Diary date<input name="date" type="date" required></label>
     <label>Meal<select name="meal" required></select></label>
@@ -282,7 +283,7 @@
   </form>
 </dialog>
 <dialog id="barcode-dialog" aria-labelledby="barcode-title">
-  <div class="dialog-heading"><h2 id="barcode-title">Barcode lookup</h2><button type="button" id="close-barcode" class="icon" aria-label="Back to food entry">×</button></div>
+  <div class="dialog-heading"><h2 id="barcode-title">Barcode lookup</h2><button type="button" id="close-barcode" class="icon" aria-label="Back to food entry"><span class="glyph glyph-back" aria-hidden="true"></span></button></div>
   <div class="tool-stack">
     <form id="barcode-form">
       <label>Barcode<input name="code" type="text" inputmode="numeric" pattern="[0-9]{8,14}" maxlength="14" required></label>

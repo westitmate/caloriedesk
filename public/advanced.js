@@ -172,7 +172,7 @@ function saveNutritionGoals() {
 function copyMeal(previous) {
   const entries = previous.map(entry => ({ ...entry, id: crypto.randomUUID(), date: selectedDate }));
   setRecords('entries', [...state.entries, ...entries], previous[0].meal + ' copied from yesterday.');
-  byId('meals').querySelector('[data-meal="' + previous[0].meal.toLowerCase() + '"] button').focus();
+  focusMealButton(previous[0].meal);
 }
 
 function portionOf(item, servings) {
@@ -206,7 +206,7 @@ function renderSavedFoods() {
     card.append(element('h2', item.food), element('p', [item.kind === 'recipe' ? 'Recipe' : 'Food',
       number.format(item.calories) + ' kcal per serving', ...nutrition].join(' · '), 'small'));
     const actions = element('div', '', 'compact-actions');
-    actions.append(button('Log serving', () => openSavedFood(item), 'Log ' + item.food),
+    actions.append(button('Log serving', () => openSavedFood(item), 'Log serving of ' + item.food),
       button('Remove', () => {
         setRecords('savedFoods', records('savedFoods').filter(food => food.id !== item.id), 'Saved food removed.');
         renderSavedFoods();
