@@ -2,8 +2,8 @@
 <html lang="en-AU">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#080d18">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
 <title>CalorieDesk</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/icon-192.png" type="image/png">
@@ -20,7 +20,7 @@
   <div class="brand"><img class="mark" src="/icons/icon-192.png" alt=""> <span>CalorieDesk<small>WestIT Mate</small></span></div>
   <nav aria-label="Main navigation">
     <button type="button" data-page="diary" aria-current="page">Diary</button>
-    <button type="button" data-page="foods">Saved foods</button>
+    <button type="button" data-page="foods">Foods</button>
     <button type="button" data-page="progress">Progress</button>
     <button type="button" data-page="goals">Goals</button>
     <button type="button" data-page="data">Data</button>
@@ -28,27 +28,36 @@
 </div></header>
 <main class="shell">
 <section id="diary">
-  <div class="page-heading"><h1>Daily diary</h1><button type="button" class="primary" id="add-food">+ Log food</button></div>
-  <div class="date-bar">
-    <button type="button" id="previous-day" class="icon" aria-label="Previous day">‹</button>
-    <label><span class="sr">Diary date</span><input id="diary-date" type="date"></label>
-    <button type="button" id="next-day" class="icon" aria-label="Next day">›</button>
-    <button type="button" id="today" class="text-button">Today</button>
+  <div class="page-heading diary-heading">
+    <h1>Daily diary</h1>
+    <button type="button" class="primary" id="add-food">+ Log food</button>
+    <div class="date-bar">
+      <button type="button" id="previous-day" class="icon" aria-label="Previous day">‹</button>
+      <label><span class="sr">Diary date</span><input id="diary-date" type="date"></label>
+      <button type="button" id="next-day" class="icon" aria-label="Next day">›</button>
+      <button type="button" id="today" class="text-button">Today</button>
+    </div>
   </div>
   <div class="summary" id="summary">
-    <div><h2>Daily calories</h2><div class="hero-value"><strong id="remaining">—</strong><span id="remaining-label">Set a goal to see calories left</span></div></div>
-    <div class="summary-stats">
-      <div><span>Logged</span><strong id="logged">0</strong></div>
-      <div><span>Allowance</span><strong id="target">—</strong></div>
-      <div><span>Exercise</span><strong id="exercise-summary">0</strong></div>
+    <div class="summary-content">
+      <h2>Daily calories</h2>
+      <div class="hero-value"><strong id="remaining">—</strong><span id="remaining-label">Set a goal to see calories left</span></div>
+      <div class="summary-stats">
+        <div><span>Logged</span><strong id="logged">0</strong></div>
+        <div><span>Allowance</span><strong id="target">—</strong></div>
+        <div><span>Exercise</span><strong id="exercise-summary">0</strong></div>
+      </div>
     </div>
-    <progress id="calorie-meter" max="1" value="0" aria-label="Daily calorie goal consumed" hidden></progress>
+    <div class="calorie-ring" id="calorie-ring" aria-hidden="true">
+      <div class="ring-label"><strong id="calorie-percent">—</strong><span id="calorie-ring-label">of allowance</span></div>
+    </div>
+    <progress class="sr" id="calorie-meter" max="1" value="0" aria-label="Daily calorie goal consumed" hidden></progress>
   </div>
   <div class="section-heading"><h2>Macronutrients</h2><span id="macro-coverage"></span></div>
   <div class="metric-grid" id="daily-macros" aria-label="Daily macronutrients"></div>
   <div class="diary-grid">
     <div>
-      <div class="section-heading"><h2>Meals</h2></div>
+      <div class="section-heading"><h2>Meals</h2><a class="activity-link" href="#activity-heading">Daily activity ↓</a></div>
       <div id="meals" class="meal-grid"></div>
     </div>
     <aside aria-labelledby="activity-heading">

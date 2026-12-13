@@ -130,13 +130,17 @@ function renderDiary() {
   progress.hidden = !goal;
   progress.max = goal || 1;
   progress.value = Math.min(logged, progress.max);
+  const percent = goal ? Math.round(100 * logged / goal) : 0;
+  byId('calorie-ring').style.setProperty('--fill', Math.min(100, percent) + '%');
+  byId('calorie-percent').textContent = goal ? number.format(percent) + '%' : number.format(logged);
+  byId('calorie-ring-label').textContent = goal ? 'of allowance' : 'kcal logged';
 
   renderActivity();
   byId('meals').replaceChildren(...meals.map(meal => {
     const mealEntries = entries.filter(entry => entry.meal === meal);
-    const card = element('section', '', 'card');
+    const card = element('section', '', 'card meal-card');
     const header = element('div', '', 'meal-heading');
-    header.append(element('h3', meal), element('span', number.format(total(mealEntries)) + ' kcal'));
+    header.append(element('h3', meal), element('span', number.format(total(mealEntries)) + ' kcal', 'meal-calories'));
     card.dataset.meal = meal.toLowerCase();
     card.append(header);
     const nutrition = macroKeys.flatMap(key => {
@@ -153,7 +157,7 @@ function renderDiary() {
           button('Edit', () => openFood(meal, entry), 'Edit ' + entry.food),
           button('Remove', () => removeFood(entry), 'Remove ' + entry.food)
         );
-        row.append(element('span', entry.food, 'entry-name'), element('span', number.format(entry.calories)), actions);
+        row.append(element('span', entry.food, 'entry-name'), element('span', number.format(entry.calories) + ' kcal', 'entry-calories'), actions);
         list.append(row);
       }
       card.append(list);
@@ -320,6 +324,7 @@ byId('progress-period').addEventListener('change', renderProgress);
 
 for (const nav of document.querySelectorAll('[data-page]')) {
   nav.addEventListener('click', () => {
+    const changed = !nav.hasAttribute('aria-current');
     for (const item of document.querySelectorAll('[data-page]')) {
       const active = item === nav;
       byId(item.dataset.page).hidden = !active;
@@ -328,6 +333,12 @@ for (const nav of document.querySelectorAll('[data-page]')) {
     }
     if (nav.dataset.page === 'progress') renderProgress();
     if (nav.dataset.page === 'foods') renderSavedFoods();
+    if (changed) {
+      const heading = byId(nav.dataset.page).querySelector('h1');
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    }
   });
 }
 
