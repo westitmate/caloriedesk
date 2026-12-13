@@ -27,6 +27,20 @@ let editingId = null;
 let openedFromQuickLog = false;
 let estimate = null;
 
+let featuresRequest;
+function optionalFeatures() {
+  featuresRequest ??= fetch('/api/features')
+    .then(response => {
+      if (!response.ok) throw new Error('Feature status is unavailable.');
+      return response.json();
+    })
+    .catch(() => {
+      featuresRequest = undefined;
+      return {};
+    });
+  return featuresRequest;
+}
+
 function dateKey(date) {
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
@@ -102,7 +116,7 @@ function renderMacros(entries) {
   byId('daily-macros').replaceChildren(...macroKeys.map(key => {
     const known = tracked.flatMap(entry => Number.isFinite(entry.macros[key]) ? [entry.macros[key]] : []);
     const amount = known.reduce((sum, value) => sum + value, 0);
-    const card = metric(macroNames[key], known.length ? grams.format(amount) + ' g' : '—');
+    const card = metric(macroNames[key], known.length || entries.length === 0 ? grams.format(amount) + ' g' : '—');
     if (targets[key]) {
       card.append(element('span', 'Goal ' + grams.format(targets[key]) + ' g'));
       const meter = document.createElement('progress');
@@ -129,10 +143,15 @@ function renderDiary() {
   byId('logged').textContent = number.format(logged);
   byId('target').textContent = goal ? number.format(goal) : '—';
   const difference = goal - logged;
-  byId('remaining').textContent = goal ? number.format(Math.abs(difference)) : '—';
+  byId('remaining').textContent = number.format(goal ? Math.abs(difference) : logged);
+  byId('set-calorie-goal').hidden = Boolean(goal);
+  byId('logged-stat').hidden = !goal;
+  byId('allowance-stat').hidden = !goal;
+  byId('calorie-ring').hidden = !goal;
+  byId('summary').classList.toggle('no-goal', !goal);
   byId('remaining-label').textContent = goal
     ? (difference < 0 ? 'kcal above goal' : 'kcal left')
-    : 'Set a goal to see calories left';
+    : 'kcal logged';
   const progress = byId('calorie-meter');
   progress.hidden = !goal;
   progress.max = goal || 1;
@@ -172,8 +191,6 @@ function renderDiary() {
         list.append(row);
       }
       card.append(list);
-    } else {
-      card.append(element('p', 'No foods logged', 'empty'));
     }
     const actions = element('div', '', 'meal-actions');
     const add = button('Add food', () => openFood(meal), 'Add food to ' + meal);
@@ -219,7 +236,8 @@ function openFood(meal, entry = null, fromQuickLog = false) {
   byId('recent-label').hidden = Boolean(entry) || added.size === 0;
   foodDialog.showModal();
   foodDialog.scrollTop = 0;
-  foodForm.elements.food.focus({ preventScroll: true });
+  const firstField = entry ? foodForm.elements.food : byId('food-title');
+  firstField.focus({ preventScroll: true });
 }
 
 function removeFood(entry) {
@@ -230,7 +248,10 @@ function removeFood(entry) {
 }
 
 function showDay(date) {
-  if (selectedDate !== date) resetWorkoutForm();
+  if (selectedDate !== date) {
+    resetWorkoutForm();
+    waterForm.reset();
+  }
   selectedDate = date;
   renderDiary();
 }
@@ -363,6 +384,10 @@ for (const nav of document.querySelectorAll('[data-page]')) {
 }
 
 foodForm.elements.meal.replaceChildren(...meals.map(meal => new Option(meal, meal)));
+byId('set-calorie-goal').addEventListener('click', () => {
+  document.querySelector('nav [data-page="goals"]').click();
+  goalForm.elements.calories.focus();
+});
 byId('add-food').addEventListener('click', () => openFood(meals[0], null, true));
 byId('close-dialog').addEventListener('click', () => foodDialog.close());
 byId('previous-day').addEventListener('click', () => showDay(stepDate(selectedDate, -1)));

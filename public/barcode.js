@@ -6,6 +6,7 @@ const portionForm = byId('barcode-portion');
 const barcodeStatus = byId('barcode-status');
 const cameraButton = byId('barcode-camera');
 const barcodeVideo = byId('barcode-video');
+const barcodeLabelFallback = byId('barcode-label-fallback');
 let barcodeRequest = null;
 let barcodeProduct = null;
 let cameraRun = null;
@@ -15,6 +16,7 @@ function clearBarcodeLookup() {
   barcodeRequest = null;
   barcodeProduct = null;
   portionForm.hidden = true;
+  barcodeLabelFallback.hidden = true;
   barcodeStatus.textContent = '';
 }
 
@@ -32,7 +34,11 @@ byId('open-barcode').addEventListener('click', () => {
   clearBarcodeLookup();
   barcodeDialog.showModal();
   barcodeForm.elements.code.focus();
+  optionalFeatures().then(features => {
+    byId('fatsecret-terms').hidden = !features.australianLookup;
+  });
 });
+barcodeLabelFallback.addEventListener('click', () => openPhotoTool(barcodeDialog, true));
 byId('close-barcode').addEventListener('click', () => returnToFood(barcodeDialog));
 barcodeDialog.addEventListener('cancel', event => {
   event.preventDefault();
@@ -57,6 +63,12 @@ barcodeForm.addEventListener('submit', async event => {
     if (barcodeRequest !== request || !barcodeDialog.open) return;
     if (!response.ok) {
       barcodeStatus.textContent = data.error ?? 'Product lookup failed.';
+      barcodeLabelFallback.hidden = false;
+      return;
+    }
+    if (data.source === 'fatsecret') {
+      barcodeStatus.textContent = data.product + ' · Match from FatSecret Australia. Scan the package label to log its nutrition.';
+      barcodeLabelFallback.hidden = false;
       return;
     }
     barcodeProduct = data;
@@ -68,7 +80,10 @@ barcodeForm.addEventListener('submit', async event => {
     renderBarcodePortion();
     portionForm.elements.amount.focus();
   } catch {
-    if (barcodeRequest === request && barcodeDialog.open) barcodeStatus.textContent = 'Barcode lookup needs an internet connection.';
+    if (barcodeRequest === request && barcodeDialog.open) {
+      barcodeStatus.textContent = 'Product lookup is unavailable. You can scan the nutrition label.';
+      barcodeLabelFallback.hidden = false;
+    }
   } finally {
     if (barcodeRequest === request) barcodeRequest = null;
   }
