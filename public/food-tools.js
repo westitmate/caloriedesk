@@ -22,12 +22,13 @@ function returnToFood(dialog, filled = false) {
   if (filled) foodForm.elements.food.focus();
 }
 
-function setFoodCalories(dialog, calories, suggestedName = '') {
+function setFoodCalories(dialog, calories, suggestedName = '', macros) {
   if (!foodForm.elements.food.value.trim()) {
     foodForm.elements.food.value = suggestedName.slice(0, 100);
     foodForm.elements.food.setCustomValidity('');
   }
   foodForm.elements.calories.value = Math.round(calories);
+  setFormMacros(macros);
   returnToFood(dialog, true);
 }
 
@@ -40,7 +41,7 @@ function loadCatalogue() {
   catalogue ??= fetch('./foods.json').then(response => {
     if (!response.ok) throw Error('Food catalogue unavailable');
     return response.json();
-  }).then(rows => rows.map(([id, name, kcal]) => ({ id, name, kcal, words: searchWords(name) })))
+  }).then(rows => rows.map(([id, name, kcal, protein, carbs, fat]) => ({ id, name, kcal, protein, carbs, fat, words: searchWords(name) })))
     .catch(error => {
       catalogue = undefined;
       throw error;
@@ -110,6 +111,8 @@ function updateRecipeTotal() {
   const whole = recipe.reduce((sum, item) => sum + item.grams * item.kcal / 100, 0);
   const portion = whole * eaten.valueAsNumber / made.valueAsNumber;
   const use = byId('use-recipe');
+  const macroStatus = byId('recipe-macros');
+  macroStatus.textContent = '';
   use.disabled = true;
   if (!recipe.length) {
     recipeTotal.textContent = 'Add an ingredient to calculate calories.';
@@ -119,8 +122,16 @@ function updateRecipeTotal() {
     recipeTotal.textContent = 'The portion exceeds the diary limit. Check the weights and servings.';
   } else {
     recipeTotal.textContent = `${number.format(Math.round(portion))} kcal eaten · ${number.format(Math.round(whole))} kcal for the full recipe`;
+    const fraction = eaten.valueAsNumber / made.valueAsNumber;
+    const macros = Object.fromEntries(macroKeys.flatMap(key => {
+      if (!recipe.every(item => Number.isFinite(item[key]))) return [];
+      const totalGrams = recipe.reduce((sum, item) => sum + item.grams * item[key] / 100, 0);
+      return [[key, Math.round(totalGrams * fraction * 10) / 10]];
+    }));
+    macroStatus.textContent = macroKeys.filter(key => Number.isFinite(macros[key]))
+      .map(key => `${macroNames[key]} ${grams.format(macros[key])} g`).join(' · ');
     use.disabled = false;
-    return portion;
+    return { calories: portion, macros };
   }
 }
 
@@ -155,9 +166,9 @@ byId('recipe-servings').addEventListener('input', updateRecipeTotal);
 byId('servings-eaten').addEventListener('input', updateRecipeTotal);
 byId('use-recipe').addEventListener('click', () => {
   const portion = updateRecipeTotal();
-  if (Number.isFinite(portion)) {
+  if (portion) {
     const name = recipe.length === 1 ? recipe[0].name : '';
-    setFoodCalories(ingredientDialog, portion, name);
+    setFoodCalories(ingredientDialog, portion.calories, name, portion.macros);
   }
 });
 

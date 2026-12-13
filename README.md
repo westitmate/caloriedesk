@@ -2,6 +2,8 @@
 
 This package contains the CalorieDesk web app and its ingredient catalogue, nutrition-label scanner, and installable PWA. It uses a Cloudflare Worker with static assets. The app stores diary entries and goals in the browser on the domain you open. If you previously used the ChatGPT-hosted version, your entries there stay on that domain and do not transfer automatically.
 
+Use the **Diary** to log calories and, where available, protein, carbs and fat. **Progress** shows 7- and 30-day views. **Data** exports and imports JSON backups. Imports add entries missing from the current browser and preserve existing entries.
+
 ## Preview locally
 
 From the project folder in a terminal with Node.js 22 or newer:
