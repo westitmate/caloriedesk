@@ -42,14 +42,15 @@
   <div class="summary" id="summary">
     <div class="summary-content">
       <h2 class="summary-heading"><span class="glyph glyph-energy" aria-hidden="true"></span>Daily calories</h2>
-      <div class="hero-value"><strong id="remaining">—</strong><span id="remaining-label">Set a goal to see calories left</span></div>
+      <div class="hero-value"><strong id="remaining">0</strong><span id="remaining-label">kcal logged</span></div>
+      <button type="button" id="set-calorie-goal" class="summary-action">Set calorie goal</button>
     </div>
     <div class="calorie-ring" id="calorie-ring" aria-hidden="true">
       <div class="ring-label"><strong id="calorie-percent">—</strong><span id="calorie-ring-label">of allowance</span></div>
     </div>
     <div class="summary-stats">
-      <div><span>Logged</span><strong id="logged">0</strong></div>
-      <div><span>Allowance</span><strong id="target">—</strong></div>
+      <div id="logged-stat"><span>Logged</span><strong id="logged">0</strong></div>
+      <div id="allowance-stat"><span>Allowance</span><strong id="target">—</strong></div>
       <div><span>Exercise</span><strong id="exercise-summary">0</strong></div>
     </div>
     <progress class="sr" id="calorie-meter" max="1" value="0" aria-label="Daily calorie goal consumed" hidden></progress>
@@ -68,27 +69,33 @@
           <div class="meal-heading"><h3 class="titled-icon water-heading"><span class="glyph glyph-water" aria-hidden="true"></span>Water</h3><span id="water-total"></span></div>
           <progress id="water-meter" max="1" value="0" aria-label="Water goal recorded" hidden></progress>
           <div id="water-actions" class="compact-actions"></div>
-          <form id="water-form" class="inline-form">
-            <label><span class="sr">Water in mL</span><input name="amount" type="number" min="1" max="10000" placeholder="mL" required></label>
-            <button class="secondary">Add</button>
-          </form>
+          <details class="activity-details" id="custom-water">
+            <summary>Custom amount</summary>
+            <form id="water-form" class="inline-form">
+              <label><span class="sr">Water in mL</span><input name="amount" type="number" min="1" max="10000" placeholder="mL" inputmode="numeric" required></label>
+              <button class="secondary">Add</button>
+            </form>
+          </details>
         </div>
         <div class="card activity-card">
           <div class="meal-heading"><h3 class="titled-icon exercise-heading"><span class="glyph glyph-exercise" aria-hidden="true"></span>Exercise</h3><span id="workout-total"></span></div>
           <ul id="workout-list" class="entries"></ul>
-          <form id="workout-form">
-            <label>Activity<input name="activity" maxlength="100" placeholder="e.g. Brisk walk" required></label>
-            <div class="form-grid">
-              <label>Minutes<input name="minutes" type="number" min="1" max="1440" required></label>
-              <label>kcal burned<input name="calories" type="number" min="0" max="20000" placeholder="Optional"></label>
-            </div>
-            <div class="compact-actions"><button class="secondary" id="save-workout">Add exercise</button><button type="button" class="text-button" id="cancel-workout" hidden>Cancel edit</button></div>
-          </form>
+          <details class="activity-details" id="exercise-details">
+            <summary id="exercise-toggle">Log exercise</summary>
+            <form id="workout-form">
+              <label>Activity<input name="activity" maxlength="100" placeholder="e.g. Brisk walk" required></label>
+              <div class="form-grid">
+                <label>Minutes<input name="minutes" type="number" min="1" max="1440" inputmode="numeric" required></label>
+                <label>kcal burned<input name="calories" type="number" min="0" max="20000" inputmode="numeric" placeholder="Optional"></label>
+              </div>
+              <div class="compact-actions"><button class="secondary" id="save-workout">Save exercise</button><button type="button" class="text-button" id="cancel-workout" hidden>Cancel</button></div>
+            </form>
+          </details>
         </div>
         <div class="card activity-card">
           <div class="meal-heading"><h3 class="titled-icon weight-heading"><span class="glyph glyph-weight" aria-hidden="true"></span>Weight</h3><span id="weight-total"></span></div>
           <form id="weight-form" class="inline-form">
-            <label><span class="sr">Weight in kg</span><input name="weight" type="number" min="20" max="700" step="0.1" placeholder="kg" required></label>
+            <label><span class="sr">Weight in kg</span><input name="weight" type="number" min="20" max="700" step="0.1" placeholder="kg" inputmode="decimal" required></label>
             <button class="secondary">Save</button>
           </form>
           <button type="button" class="text-button" id="remove-weight" hidden>Remove measurement</button>
@@ -195,10 +202,10 @@
 </main>
 <dialog id="food-dialog" aria-labelledby="food-title">
   <form id="food-form">
-    <div class="dialog-heading"><h2 id="food-title">Log food</h2><button type="button" id="close-dialog" class="icon" aria-label="Close"><span class="glyph glyph-close" aria-hidden="true"></span></button></div>
+    <div class="dialog-heading"><h2 id="food-title" tabindex="-1" autofocus>Log food</h2><button type="button" id="close-dialog" class="icon" aria-label="Close"><span class="glyph glyph-close" aria-hidden="true"></span></button></div>
     <div id="food-tools" class="food-tools" aria-label="Food entry methods">
       <button type="button" class="secondary" id="open-ingredients"><span class="glyph glyph-ingredients" aria-hidden="true"></span><span>Search ingredients</span></button>
-      <button type="button" class="secondary" id="open-barcode"><span class="glyph glyph-barcode" aria-hidden="true"></span><span>Barcode lookup</span></button>
+      <button type="button" class="secondary" id="open-barcode"><span class="glyph glyph-barcode" aria-hidden="true"></span><span>Scan barcode</span></button>
       <button type="button" class="secondary" id="open-photo"><span class="glyph glyph-photo" aria-hidden="true"></span><span>Use a photo</span></button>
     </div>
     <label>Meal<select name="meal" required></select></label>
@@ -246,7 +253,7 @@
 <dialog id="photo-dialog" aria-labelledby="photo-title">
   <div class="dialog-heading"><h2 id="photo-title">Use a photo</h2><button type="button" id="cancel-photo" class="icon" aria-label="Back to food entry"><span class="glyph glyph-back" aria-hidden="true"></span></button></div>
   <div class="tool-stack">
-    <h3>Nutrition label</h3>
+    <h3 id="nutrition-label-subheading">Nutrition label</h3>
     <p class="small">Choose a clear photo of the nutrition panel. Text recognition runs in this browser. Check the result against the label before using it.</p>
     <label>Nutrition label photo<input type="file" id="label-image" accept="image/*"></label>
     <button type="button" id="scan-label" class="secondary" disabled>Scan again</button>
@@ -261,7 +268,7 @@
         <button class="primary" id="use-label" disabled>Use calories in diary</button>
       </form>
     </div>
-    <div class="photo-plate">
+    <div class="photo-plate" id="meal-photo-tools">
       <h3>Photo of a meal</h3>
       <p class="small">Upload your meal photo in ChatGPT, then paste its food and calorie estimates below. Check portion sizes before saving.</p>
       <a class="secondary" href="https://chatgpt.com/?q=Look%20at%20the%20meal%20photo%20I%20attach.%20Estimate%20calories%20for%20each%20visible%20component%20in%20the%20portion%20shown.%20State%20uncertain%20serving%20sizes%2C%20hidden%20oils%20or%20sauces%20separately%2C%20so%20I%20can%20verify%20them.%20Return%20a%20plain%20text%20code%20block%20with%20one%20row%20per%20food%20in%20the%20exact%20format%20Food%20name%20%7C%20calories%2C%20using%20only%20a%20number%20for%20calories.%20Do%20not%20put%20a%20total%2C%20header%2C%20bullets%20or%20commentary%20inside%20the%20code%20block." target="_blank" rel="noopener">Open ChatGPT for a meal photo</a>
@@ -291,6 +298,7 @@
     </form>
     <video id="barcode-video" muted playsinline hidden></video>
     <p id="barcode-status" class="small" role="status"></p>
+    <button type="button" id="barcode-label-fallback" class="secondary" hidden>Scan nutrition label</button>
     <form id="barcode-portion" hidden>
       <h3 id="barcode-product"></h3>
       <label>Amount eaten (g or mL per label)<input name="amount" type="number" min="0.1" max="20000" step="0.1" required></label>

@@ -77,6 +77,19 @@ h3 { font-size: 1.02rem; letter-spacing: -.02em; }
   box-shadow: 0 7px 19px #1b345723; font-variant-numeric: tabular-nums;
 }
 .summary-content { grid-area: main; }
+.summary.no-goal {
+  grid-template-areas: "main stats";
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.summary.no-goal .summary-stats {
+  display: block; border: 0; padding-top: 0;
+}
+.summary-action {
+  min-height: 2.75rem; margin-top: .45rem; padding: .35rem .65rem;
+  border: 1px solid #ffffff65; border-radius: .65rem; background: #ffffff16;
+  color: #fff; font-weight: 700;
+}
+.summary-action:hover { background: #ffffff28; }
 .summary-heading { display: flex; align-items: center; gap: .42rem; }
 .summary h2 { color: #e7eefb; font-size: 1rem; font-weight: 700; }
 .summary h2 .glyph { color: #a9c4fc; }
@@ -143,11 +156,21 @@ progress::-moz-progress-bar { background: var(--meter-color, var(--accent)); bor
 .entry-name, .activity-row strong { overflow-wrap: anywhere; }
 .entry-calories { color: var(--muted); font-size: .83rem; font-weight: 650; white-space: nowrap; }
 .entry-actions, .compact-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .15rem; }
-.empty { font-size: .9rem; }
 .activity-link { display: none; }
 .activity-link .glyph { margin-left: .25rem; vertical-align: -.1em; }
 #activity-heading { scroll-margin-top: 1rem; }
 .activity-card progress { margin-top: .65rem; }
+.activity-card .meal-heading { gap: .35rem; }
+#water-actions { margin-top: .6rem; gap: .35rem; }
+#water-actions .water-preset { background: #e8f5f4; color: #22675f; }
+#water-actions .water-preset:hover { background: #d9eeeb; }
+.activity-details summary {
+  display: list-item; width: fit-content; min-height: 2.75rem; align-content: center;
+  padding: .35rem .55rem; border-radius: .55rem;
+  color: var(--accent); font-size: .88rem; font-weight: 700; cursor: pointer;
+}
+.activity-details summary:hover { background: var(--surface-raised); }
+.activity-details > form { margin-top: .15rem; }
 .activity-row { display: grid; gap: .1rem; padding-top: .5rem; border-top: 1px solid var(--line); }
 #daily-macros .metric span:first-child { display: flex; align-items: center; gap: .4rem; font-weight: 680; }
 #daily-macros .metric span:first-child::before {
@@ -243,6 +266,8 @@ html:has(dialog[open]) { overflow: hidden; }
   .date-bar { grid-column: 1 / -1; }
   .diary-grid, .meal-grid, .two-col { grid-template-columns: 1fr; }
   .diary-grid { gap: 0; }
+  #diary .section-heading { margin-top: 1.15rem; }
+  #diary .activity-grid { gap: .55rem; }
   .activity-link { display: inline; font-size: .85rem; font-weight: 650; }
   .metric-grid { gap: .42rem; }
   .metric { padding: .65rem; }
@@ -254,7 +279,10 @@ html:has(dialog[open]) { overflow: hidden; }
   .date-bar { gap: .16rem; }
   .date-bar input { width: clamp(8.4rem, 42vw, 9.6rem); padding-inline: .3rem; }
   .date-bar .text-button { padding-inline: .3rem; }
-  .summary { grid-template-areas: "main ring" "stats stats"; }
+  .summary { grid-template-areas: "main ring" "stats stats"; gap: .7rem; }
+  .summary:not(.no-goal) .calorie-ring { width: clamp(4.8rem, 19vw, 6.5rem); }
+  .summary .hero-value strong { font-size: clamp(1.9rem, 8vw, 2.8rem); }
+  .summary-stats { padding-top: .55rem; }
   .summary-stats { max-width: none; gap: .35rem .7rem; }
   .summary-stats span { font-size: .77rem; }
   .summary-stats strong { font-size: .9rem; }
@@ -276,7 +304,7 @@ html:has(dialog[open]) { overflow: hidden; }
 @media (forced-colors: active) {
   .glyph, #daily-macros .metric span:first-child::before { background-color: ButtonText; forced-color-adjust: none; }
   .calorie-ring { display: none; }
-  .summary {
+  .summary, .summary.no-goal {
     border: 1px solid CanvasText;
     grid-template-columns: minmax(0,1fr);
     grid-template-areas: "main" "stats";

@@ -2,6 +2,8 @@
 
 const waterForm = byId('water-form');
 const workoutForm = byId('workout-form');
+const exerciseDetails = byId('exercise-details');
+const exerciseToggle = byId('exercise-toggle');
 const weightForm = byId('weight-form');
 const savedForm = byId('saved-form');
 const savedDialog = byId('saved-dialog');
@@ -42,7 +44,8 @@ function resetWorkoutForm() {
   editingWorkout = null;
   workoutForm.reset();
   workoutForm.elements.activity.setCustomValidity('');
-  byId('save-workout').textContent = 'Add exercise';
+  exerciseToggle.textContent = 'Log exercise';
+  exerciseDetails.open = false;
   byId('cancel-workout').hidden = true;
 }
 
@@ -56,6 +59,7 @@ function renderActivity() {
   meter.max = waterGoal || 1;
   meter.value = amount;
   const waterActions = [250, 500].map(amount => button('+' + amount + ' mL', () => addWater(amount)));
+  for (const control of waterActions) control.classList.add('secondary', 'water-preset');
   if (water.length) {
     waterActions.push(button('Undo last', () => {
       const last = water.at(-1);
@@ -83,20 +87,21 @@ function renderActivity() {
       workoutForm.elements.activity.value = workout.activity;
       workoutForm.elements.minutes.value = workout.minutes;
       workoutForm.elements.calories.value = workout.calories ?? '';
-      byId('save-workout').textContent = 'Save exercise';
+      exerciseToggle.textContent = 'Edit exercise';
+      exerciseDetails.open = true;
       byId('cancel-workout').hidden = false;
       workoutForm.elements.activity.focus();
     }, 'Edit ' + workout.activity), button('Remove', () => {
       if (editingWorkout === workout.id) resetWorkoutForm();
       setRecords('workouts', records('workouts').filter(item => item.id !== workout.id), 'Exercise removed.');
-      workoutForm.elements.activity.focus();
+      exerciseToggle.focus();
     }, 'Remove ' + workout.activity));
     row.append(actions);
     return row;
   }));
 
   const weight = dailyRecords('weights')[0];
-  byId('weight-total').textContent = weight ? grams.format(weight.weight) + ' kg' : '';
+  byId('weight-total').textContent = weight ? grams.format(weight.weight) + ' kg' : 'No entry';
   if (document.activeElement !== weightForm.elements.weight) weightForm.elements.weight.value = weight?.weight ?? '';
   byId('remove-weight').hidden = !weight;
 }
@@ -129,10 +134,11 @@ workoutForm.addEventListener('submit', event => {
     : [...records('workouts'), workout];
   resetWorkoutForm();
   setRecords('workouts', entries, 'Exercise recorded.');
+  exerciseToggle.focus();
 });
 byId('cancel-workout').addEventListener('click', () => {
   resetWorkoutForm();
-  workoutForm.elements.activity.focus();
+  exerciseToggle.focus();
 });
 weightForm.addEventListener('submit', event => {
   event.preventDefault();

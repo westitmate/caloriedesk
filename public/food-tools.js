@@ -354,8 +354,11 @@ async function scanLabel() {
   }
 }
 
-byId('open-photo').addEventListener('click', () => {
-  foodDialog.close();
+function openPhotoTool(fromDialog, labelOnly = false) {
+  fromDialog.close();
+  byId('photo-title').textContent = labelOnly ? 'Scan nutrition label' : 'Use a photo';
+  byId('nutrition-label-subheading').hidden = labelOnly;
+  byId('meal-photo-tools').hidden = labelOnly;
   labelImage.value = '';
   labelForm.reset();
   byId('label-amount-name').textContent = 'Amount eaten';
@@ -363,7 +366,9 @@ byId('open-photo').addEventListener('click', () => {
   mealEstimates.value = '';
   updateMealEstimate();
   photoDialog.showModal();
-});
+  photoDialog.scrollTop = 0;
+}
+byId('open-photo').addEventListener('click', () => openPhotoTool(foodDialog));
 labelImage.addEventListener('change', () => {
   resetScan();
   scanLabel();
