@@ -86,6 +86,7 @@ function metric(label, value) {
 
 function renderMacros(entries) {
   const coverage = byId('macro-coverage');
+  const targets = state.targets ?? {};
   const tracked = entries.filter(entry => macroKeys.some(key => Number.isFinite(entry.macros?.[key])));
   const incomplete = entries.some(entry => macroKeys.some(key => !Number.isFinite(entry.macros?.[key])));
   coverage.textContent = incomplete
@@ -93,7 +94,17 @@ function renderMacros(entries) {
     : '';
   byId('daily-macros').replaceChildren(...macroKeys.map(key => {
     const known = tracked.flatMap(entry => Number.isFinite(entry.macros[key]) ? [entry.macros[key]] : []);
-    return metric(macroNames[key], known.length ? grams.format(known.reduce((sum, amount) => sum + amount, 0)) + ' g' : '—');
+    const amount = known.reduce((sum, value) => sum + value, 0);
+    const card = metric(macroNames[key], known.length ? grams.format(amount) + ' g' : '—');
+    if (targets[key]) {
+      card.append(element('span', 'Goal ' + grams.format(targets[key]) + ' g'));
+      const meter = document.createElement('progress');
+      meter.max = targets[key];
+      meter.value = amount;
+      meter.setAttribute('aria-label', macroNames[key] + ' goal recorded');
+      card.append(meter);
+    }
+    return card;
   }));
 }
 
@@ -107,7 +118,7 @@ function renderDiary() {
   const entries = state.entries.filter(entry => entry.date === selectedDate);
   renderMacros(entries);
   const logged = total(entries);
-  const goal = state.goal;
+  const goal = dailyAllowance(selectedDate);
   byId('logged').textContent = number.format(logged);
   byId('target').textContent = goal ? number.format(goal) : '—';
   const difference = goal - logged;
@@ -120,12 +131,19 @@ function renderDiary() {
   progress.max = goal || 1;
   progress.value = Math.min(logged, progress.max);
 
+  renderActivity();
   byId('meals').replaceChildren(...meals.map(meal => {
     const mealEntries = entries.filter(entry => entry.meal === meal);
     const card = element('section', '', 'card');
     const header = element('div', '', 'meal-heading');
     header.append(element('h3', meal), element('span', number.format(total(mealEntries)) + ' kcal'));
+    card.dataset.meal = meal.toLowerCase();
     card.append(header);
+    const nutrition = macroKeys.flatMap(key => {
+      if (!mealEntries.length || !mealEntries.every(entry => Number.isFinite(entry.macros?.[key]))) return [];
+      return [macroNames[key] + ' ' + grams.format(mealEntries.reduce((sum, entry) => sum + entry.macros[key], 0)) + ' g'];
+    });
+    if (nutrition.length) card.append(element('p', nutrition.join(' · '), 'small'));
     if (mealEntries.length) {
       const list = element('ul', '', 'entries');
       for (const entry of mealEntries) {
@@ -144,6 +162,10 @@ function renderDiary() {
     }
     const actions = element('div', '', 'meal-actions');
     actions.append(button('+ Add food', () => openFood(meal), 'Add food to ' + meal));
+    const previous = state.entries.filter(entry => entry.date === stepDate(selectedDate, -1) && entry.meal === meal);
+    if (!mealEntries.length && previous.length) {
+      actions.append(button('Copy yesterday', () => copyMeal(previous), 'Copy ' + meal + ' from yesterday'));
+    }
     card.append(actions);
     return card;
   }));
@@ -153,6 +175,7 @@ function openFood(meal, entry = null) {
   foodForm.reset();
   foodForm.elements.food.setCustomValidity('');
   byId('food-tools').hidden = Boolean(entry);
+  byId('favourite-label').hidden = Boolean(entry);
   editingId = entry?.id ?? null;
   byId('food-title').textContent = entry ? 'Edit food' : 'Log food';
   foodForm.elements.meal.value = meal;
@@ -183,6 +206,7 @@ function removeFood(entry) {
 }
 
 function showDay(date) {
+  if (selectedDate !== date) resetWorkoutForm();
   selectedDate = date;
   renderDiary();
 }
@@ -195,12 +219,11 @@ function renderProgress() {
   const days = Array.from({ length: period }, (_, index) => {
     const date = stepDate(today, index + 1 - period);
     const label = (period === 7 ? dayLabel : shortDate).format(new Date(date + 'T12:00:00'));
-    return { label, total: totals.get(date) ?? 0, logged: totals.has(date) };
+    return { label, total: totals.get(date) ?? 0, logged: totals.has(date), goal: dailyAllowance(date) };
   });
   const logged = days.filter(day => day.logged);
   const sum = logged.reduce((running, day) => running + day.total, 0);
-  const goal = state.goal;
-  const scale = Math.max(1, goal || 0, ...days.map(day => day.total));
+  const scale = Math.max(1, ...days.map(day => Math.max(day.total, day.goal ?? 0)));
   byId('progress-metrics').replaceChildren(
     metric('Days logged', `${logged.length} / ${period}`),
     metric('Daily average', logged.length ? number.format(Math.round(sum / logged.length)) + ' kcal' : '—'),
@@ -213,17 +236,18 @@ function renderProgress() {
     const bar = element('span', '', 'bar');
     bar.style.width = (100 * day.total / scale) + '%';
     track.append(bar);
-    if (goal) {
+    if (day.goal) {
       const marker = element('span', '', 'goal-marker');
-      marker.style.left = (100 * goal / scale) + '%';
+      marker.style.left = (100 * day.goal / scale) + '%';
       track.append(marker);
     }
     row.append(element('span', day.label), track, element('strong', day.logged ? number.format(day.total) + ' kcal' : '—'));
     return row;
   }));
   byId('week-summary').textContent = logged.length
-    ? goal ? `Marker shows your current goal of ${number.format(goal)} kcal. Average uses days with entries.` : 'Average uses days with entries.'
+    ? 'Markers show each day’s allowance under your current settings. The average uses days with food entries.'
     : 'Log a meal to start seeing your totals here.';
+  renderTrends(period, today);
 }
 
 function validDate(value) {
@@ -240,7 +264,7 @@ function validEntry(entry) {
 }
 
 function mergeBackup(data, existing) {
-  if (data?.format !== 'caloriedesk' || data.version !== 1 || !Array.isArray(data.entries) || !data.entries.every(validEntry)) {
+  if (data?.format !== 'caloriedesk' || ![1, 2].includes(data.version) || !Array.isArray(data.entries) || !data.entries.every(validEntry)) {
     throw new Error('Choose a valid CalorieDesk backup JSON file.');
   }
   const seen = new Set(existing.entries.map(entry => entry.id));
@@ -259,7 +283,7 @@ function mergeBackup(data, existing) {
 }
 
 byId('export-diary').addEventListener('click', () => {
-  const file = new Blob([JSON.stringify({ format: 'caloriedesk', version: 1, goal: state.goal, entries: state.entries }, null, 2)], { type: 'application/json' });
+  const file = new Blob([JSON.stringify({ ...state, format: 'caloriedesk', version: 2 }, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(file);
   const link = document.createElement('a');
   link.href = url;
@@ -279,11 +303,14 @@ byId('import-diary').addEventListener('change', async event => {
     return;
   }
   try {
-    const { next, count } = mergeBackup(JSON.parse(await file.text()), state);
-    const saved = save(next);
-    goalForm.elements.calories.value = state.goal ?? '';
+    const backup = JSON.parse(await file.text());
+    const { next, count } = mergeBackup(backup, state);
+    const merged = mergeTrackingBackup(backup, next);
+    const saved = save(merged.next);
+    syncGoalForm();
     renderDiary();
-    status.textContent = saveMessage(saved, count ? `Added ${number.format(count)} diary ${count === 1 ? 'entry' : 'entries'}.` : 'Your diary already contains all entries in this backup.');
+    const added = count + merged.count;
+    status.textContent = saveMessage(saved, added ? `Added ${number.format(added)} ${added === 1 ? 'record' : 'records'} and restored any missing goals.` : 'Backup merged. Your existing records and goals took priority.');
   } catch {
     status.textContent = 'Choose a valid CalorieDesk backup JSON file.';
   }
@@ -300,6 +327,7 @@ for (const nav of document.querySelectorAll('[data-page]')) {
       else item.removeAttribute('aria-current');
     }
     if (nav.dataset.page === 'progress') renderProgress();
+    if (nav.dataset.page === 'foods') renderSavedFoods();
   });
 }
 
@@ -345,7 +373,10 @@ foodForm.addEventListener('submit', event => {
   const entries = editingId
     ? state.entries.map(item => item.id === editingId ? entry : item)
     : [...state.entries, entry];
-  const saved = save({ ...state, entries });
+  const savedFoods = foodForm.elements.favourite.checked
+    ? withSavedFood({ food, calories: entry.calories, macros, kind: 'food' })
+    : state.savedFoods;
+  const saved = save({ ...state, entries, savedFoods });
   foodDialog.close();
   renderDiary();
   byId('add-food').focus();
@@ -358,10 +389,9 @@ function saveGoal(goal) {
   byId('goal-status').textContent = saveMessage(saved, `Daily goal set to ${number.format(goal)} kcal.`);
   renderDiary();
 }
-goalForm.elements.calories.value = state.goal ?? '';
 goalForm.addEventListener('submit', event => {
   event.preventDefault();
-  saveGoal(goalForm.elements.calories.valueAsNumber);
+  saveNutritionGoals();
 });
 const estimateForm = byId('estimate-form');
 estimateForm.addEventListener('input', () => {
@@ -386,4 +416,3 @@ estimateForm.addEventListener('submit', event => {
 byId('use-estimate').addEventListener('click', () => {
   if (estimate !== null) saveGoal(estimate);
 });
-renderDiary();

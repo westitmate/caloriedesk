@@ -11,6 +11,8 @@
 <link rel="stylesheet" href="style.css">
 <script src="app.js" defer></script>
 <script src="food-tools.js" defer></script>
+<script src="advanced.js" defer></script>
+<script src="barcode.js" defer></script>
 <script src="pwa.js" defer></script>
 </head>
 <body>
@@ -18,14 +20,15 @@
   <div class="brand"><img class="mark" src="/icons/icon-192.png" alt=""> <span>CalorieDesk<small>WestIT Mate</small></span></div>
   <nav aria-label="Main navigation">
     <button type="button" data-page="diary" aria-current="page">Diary</button>
-    <button type="button" data-page="goals">Goals</button>
+    <button type="button" data-page="foods">Saved foods</button>
     <button type="button" data-page="progress">Progress</button>
+    <button type="button" data-page="goals">Goals</button>
     <button type="button" data-page="data">Data</button>
   </nav>
 </div></header>
 <main class="shell">
 <section id="diary">
-  <div class="page-heading"><h1>Food diary</h1><button type="button" class="primary" id="add-food">+ Log food</button></div>
+  <div class="page-heading"><h1>Daily diary</h1><button type="button" class="primary" id="add-food">+ Log food</button></div>
   <div class="date-bar">
     <button type="button" id="previous-day" class="icon" aria-label="Previous day">‹</button>
     <label><span class="sr">Diary date</span><input id="diary-date" type="date"></label>
@@ -36,17 +39,64 @@
     <div><h2>Daily calories</h2><div class="hero-value"><strong id="remaining">—</strong><span id="remaining-label">Set a goal to see calories left</span></div></div>
     <div class="summary-stats">
       <div><span>Logged</span><strong id="logged">0</strong></div>
-      <div><span>Goal</span><strong id="target">—</strong></div>
+      <div><span>Allowance</span><strong id="target">—</strong></div>
+      <div><span>Exercise</span><strong id="exercise-summary">0</strong></div>
     </div>
     <progress id="calorie-meter" max="1" value="0" aria-label="Daily calorie goal consumed" hidden></progress>
   </div>
   <div class="section-heading"><h2>Macronutrients</h2><span id="macro-coverage"></span></div>
   <div class="metric-grid" id="daily-macros" aria-label="Daily macronutrients"></div>
-  <div class="section-heading"><h2>Meals</h2><span>Calories per entry</span></div>
-  <div id="meals" class="meal-grid"></div>
+  <div class="diary-grid">
+    <div>
+      <div class="section-heading"><h2>Meals</h2></div>
+      <div id="meals" class="meal-grid"></div>
+    </div>
+    <aside aria-labelledby="activity-heading">
+      <div class="section-heading"><h2 id="activity-heading">Daily activity</h2></div>
+      <div class="activity-grid">
+        <div class="card activity-card">
+          <div class="meal-heading"><h3>Water</h3><span id="water-total"></span></div>
+          <progress id="water-meter" max="1" value="0" aria-label="Water goal recorded" hidden></progress>
+          <div id="water-actions" class="compact-actions"></div>
+          <form id="water-form" class="inline-form">
+            <label><span class="sr">Water in mL</span><input name="amount" type="number" min="1" max="10000" placeholder="mL" required></label>
+            <button class="secondary">Add</button>
+          </form>
+        </div>
+        <div class="card activity-card">
+          <div class="meal-heading"><h3>Exercise</h3><span id="workout-total"></span></div>
+          <ul id="workout-list" class="entries"></ul>
+          <form id="workout-form">
+            <label>Activity<input name="activity" maxlength="100" placeholder="e.g. Brisk walk" required></label>
+            <div class="form-grid">
+              <label>Minutes<input name="minutes" type="number" min="1" max="1440" required></label>
+              <label>kcal burned<input name="calories" type="number" min="0" max="20000" placeholder="Optional"></label>
+            </div>
+            <div class="compact-actions"><button class="secondary" id="save-workout">Add exercise</button><button type="button" class="text-button" id="cancel-workout" hidden>Cancel edit</button></div>
+          </form>
+        </div>
+        <div class="card activity-card">
+          <div class="meal-heading"><h3>Weight</h3><span id="weight-total"></span></div>
+          <form id="weight-form" class="inline-form">
+            <label><span class="sr">Weight in kg</span><input name="weight" type="number" min="20" max="700" step="0.1" placeholder="kg" required></label>
+            <button class="secondary">Save</button>
+          </form>
+          <button type="button" class="text-button" id="remove-weight" hidden>Remove measurement</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+</section>
+<section id="foods" hidden>
+  <div class="page-heading"><h1>Saved foods</h1></div>
+  <div class="card">
+    <p>Save a food from your diary or save a recipe while calculating ingredients. Log it again with the serving size you ate.</p>
+    <label class="saved-filter">Search saved foods<input id="saved-search" type="search" autocomplete="off"></label>
+    <div id="saved-foods" class="meal-grid"></div>
+  </div>
 </section>
 <section id="goals" hidden>
-  <div class="page-heading"><h1>Calorie goals</h1></div>
+  <div class="page-heading"><h1>Nutrition goals</h1></div>
   <div class="two-col">
     <div class="card">
       <h2>Maintenance calculator</h2>
@@ -77,8 +127,16 @@
       <h2>Daily target</h2>
       <p>Use your maintenance estimate or enter your own calorie goal.</p>
       <form id="goal-form">
-        <label>Daily calories (kcal)<input name="calories" type="number" min="1" max="20000" inputmode="numeric" required></label>
-        <button class="primary">Save goal</button>
+        <label>Daily calories (kcal)<input name="calories" type="number" min="1" max="20000" inputmode="numeric"></label>
+        <div class="form-grid">
+          <label>Protein (g)<input name="protein" type="number" min="1" max="2000" step="0.1"></label>
+          <label>Carbs (g)<input name="carbs" type="number" min="1" max="2000" step="0.1"></label>
+          <label>Fat (g)<input name="fat" type="number" min="1" max="2000" step="0.1"></label>
+          <label>Water (mL)<input name="water" type="number" min="1" max="10000"></label>
+          <label>Sat–Sun calories (kcal)<input name="weekend" type="number" min="1" max="20000"></label>
+        </div>
+        <label class="check-label"><input name="exercise" type="checkbox"> Include logged exercise calories in the daily allowance</label>
+        <button class="primary">Save goals</button>
         <output id="goal-status" class="small" aria-live="polite"></output>
       </form>
     </div>
@@ -89,26 +147,39 @@
   <div class="card">
     <div class="progress-heading">
       <h2>Calorie intake</h2>
-      <label>Period<select id="progress-period"><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select></label>
+      <label>Period<select id="progress-period"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></label>
     </div>
     <div class="metric-grid" id="progress-metrics" aria-label="Progress summary"></div>
     <div id="chart" class="chart"></div>
     <p class="small" id="week-summary"></p>
+  </div>
+  <div class="two-col trend-grid">
+    <div class="card">
+      <h2>Weight trend</h2>
+      <div id="weight-chart" class="weight-chart"></div>
+      <p class="small" id="weight-summary"></p>
+    </div>
+    <div class="card">
+      <h2>Nutrition and activity</h2>
+      <div id="activity-metrics" class="metric-grid"></div>
+      <p class="small">Macro averages use days with complete logged values for each nutrient.</p>
+    </div>
   </div>
 </section>
 <section id="data" hidden>
   <div class="page-heading"><h1>Diary data</h1></div>
   <div class="card">
     <h2>Backup and restore</h2>
-    <p>Download your diary and goal as a JSON file. Import a CalorieDesk backup to add entries missing from this browser.</p>
+    <p>Download a backup of your diary, goals, exercise, water, weight and saved foods. Import a backup to merge its records into this browser.</p>
     <div class="backup-actions">
       <button type="button" class="primary" id="export-diary">Download backup</button>
+      <button type="button" class="secondary" id="export-csv">Export diary CSV</button>
       <label>Import backup<input type="file" id="import-diary" accept=".json,application/json"></label>
     </div>
     <p id="backup-status" class="small" role="status"></p>
   </div>
 </section>
-<p class="privacy">Your diary and goal are saved in this browser.</p>
+<p class="privacy">Your records are saved in this browser.</p>
 <button type="button" class="secondary install-app" id="install-app" hidden>Install CalorieDesk</button>
 <p id="announcement" class="sr" role="status"></p>
 </main>
@@ -116,7 +187,8 @@
   <form id="food-form">
     <div class="dialog-heading"><h2 id="food-title">Log food</h2><button type="button" id="close-dialog" class="icon" aria-label="Close">×</button></div>
     <div id="food-tools" class="food-tools" aria-label="Food entry methods">
-      <button type="button" class="secondary" id="open-ingredients">Add ingredients</button>
+      <button type="button" class="secondary" id="open-ingredients">Search ingredients</button>
+      <button type="button" class="secondary" id="open-barcode">Barcode lookup</button>
       <button type="button" class="secondary" id="open-photo">Use a photo</button>
     </div>
     <label>Meal<select name="meal" required></select></label>
@@ -131,6 +203,7 @@
       </div>
     </details>
     <label id="recent-label" hidden>Copy a recent food<select name="recent"><option value="">Choose a recent entry</option></select></label>
+    <label class="check-label" id="favourite-label"><input name="favourite" type="checkbox"> Add to saved foods</label>
     <button class="primary">Save food</button>
   </form>
 </dialog>
@@ -153,7 +226,10 @@
     </div>
     <p id="recipe-total" role="status">Add an ingredient to calculate calories.</p>
     <p id="recipe-macros" class="small" aria-live="polite"></p>
-    <button type="button" class="primary" id="use-recipe" disabled>Use calories in diary</button>
+    <button type="button" class="primary" id="use-recipe" disabled>Use portion in diary</button>
+    <label>Recipe name<input id="recipe-name" maxlength="100" placeholder="e.g. Homemade chicken curry"></label>
+    <button type="button" class="secondary" id="save-recipe" disabled>Save recipe</button>
+    <p id="recipe-status" class="small" role="status"></p>
     <p class="small">Food data from <a href="https://fdc.nal.usda.gov/download-datasets/" target="_blank" rel="noopener">USDA FoodData Central, SR Legacy</a>. Match the food and preparation, such as raw or cooked, to what you weighed.</p>
   </div>
 </dialog>
@@ -183,6 +259,35 @@
       <output id="meal-estimate-total" aria-live="polite"></output>
       <button type="button" class="primary" id="use-meal-estimate" disabled>Use meal estimate in diary</button>
     </div>
+  </div>
+</dialog>
+<dialog id="saved-dialog" aria-labelledby="saved-title">
+  <form id="saved-form">
+    <div class="dialog-heading"><h2 id="saved-title">Log saved food</h2><button type="button" id="close-saved" class="icon" aria-label="Close">×</button></div>
+    <p id="saved-nutrition" class="small"></p>
+    <label>Diary date<input name="date" type="date" required></label>
+    <label>Meal<select name="meal" required></select></label>
+    <label>Servings<input name="servings" type="number" min="0.01" max="1000" step="0.01" value="1" required></label>
+    <output id="saved-total" class="small" aria-live="polite"></output>
+    <button class="primary">Log food</button>
+  </form>
+</dialog>
+<dialog id="barcode-dialog" aria-labelledby="barcode-title">
+  <div class="dialog-heading"><h2 id="barcode-title">Barcode lookup</h2><button type="button" id="close-barcode" class="icon" aria-label="Back to food entry">×</button></div>
+  <div class="tool-stack">
+    <form id="barcode-form">
+      <label>Barcode<input name="code" type="text" inputmode="numeric" pattern="[0-9]{8,14}" maxlength="14" required></label>
+      <div class="compact-actions"><button class="primary">Look up product</button><button type="button" class="secondary" id="barcode-camera" hidden>Scan with camera</button></div>
+    </form>
+    <video id="barcode-video" muted playsinline hidden></video>
+    <p id="barcode-status" class="small" role="status"></p>
+    <form id="barcode-portion" hidden>
+      <h3 id="barcode-product"></h3>
+      <label>Amount eaten (g or mL per label)<input name="amount" type="number" min="0.1" max="20000" step="0.1" required></label>
+      <output id="barcode-total" class="small" aria-live="polite"></output>
+      <button class="primary">Use portion in diary</button>
+    </form>
+    <p class="small">Lookup uses <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener">Open Food Facts</a>. Check the product and its nutrition against the pack.</p>
   </div>
 </dialog>
 </body>

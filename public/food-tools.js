@@ -104,41 +104,55 @@ function renderRecipe() {
   updateRecipeTotal();
 }
 
+function recipeNutrition(servings) {
+  const sum = key => recipe.reduce((total, item) => total + item.grams * item[key] / 100, 0);
+  return {
+    calories: sum('kcal') / servings,
+    macros: Object.fromEntries(macroKeys.flatMap(key => recipe.every(item => Number.isFinite(item[key]))
+      ? [[key, sum(key) / servings]] : [])),
+  };
+}
+
+function recipeServing() {
+  const made = byId('recipe-servings');
+  if (recipe.length && made.validity.valid) return recipeNutrition(made.valueAsNumber);
+}
+
 function updateRecipeTotal() {
   const recipeTotal = byId('recipe-total');
-  const made = byId('recipe-servings');
   const eaten = byId('servings-eaten');
-  const whole = recipe.reduce((sum, item) => sum + item.grams * item.kcal / 100, 0);
-  const portion = whole * eaten.valueAsNumber / made.valueAsNumber;
   const use = byId('use-recipe');
   const macroStatus = byId('recipe-macros');
+  const serving = recipeServing();
+  byId('save-recipe').disabled = !serving || !byId('recipe-name').value.trim() || !validPortion(portionOf(serving, 1));
   macroStatus.textContent = '';
   use.disabled = true;
   if (!recipe.length) {
     recipeTotal.textContent = 'Add an ingredient to calculate calories.';
-  } else if (!made.validity.valid || !eaten.validity.valid || eaten.valueAsNumber > made.valueAsNumber) {
-    recipeTotal.textContent = 'Enter how many servings were made and how many you ate.';
-  } else if (Math.round(portion) > 20000) {
-    recipeTotal.textContent = 'The portion exceeds the diary limit. Check the weights and servings.';
-  } else {
-    recipeTotal.textContent = `${number.format(Math.round(portion))} kcal eaten · ${number.format(Math.round(whole))} kcal for the full recipe`;
-    const fraction = eaten.valueAsNumber / made.valueAsNumber;
-    const macros = Object.fromEntries(macroKeys.flatMap(key => {
-      if (!recipe.every(item => Number.isFinite(item[key]))) return [];
-      const totalGrams = recipe.reduce((sum, item) => sum + item.grams * item[key] / 100, 0);
-      return [[key, Math.round(totalGrams * fraction * 10) / 10]];
-    }));
-    macroStatus.textContent = macroKeys.filter(key => Number.isFinite(macros[key]))
-      .map(key => `${macroNames[key]} ${grams.format(macros[key])} g`).join(' · ');
-    use.disabled = false;
-    return { calories: portion, macros };
+    return;
   }
+  if (!serving || !eaten.validity.valid || eaten.valueAsNumber > byId('recipe-servings').valueAsNumber) {
+    recipeTotal.textContent = 'Enter how many servings were made and how many you ate.';
+    return;
+  }
+  const portion = portionOf(serving, eaten.valueAsNumber);
+  if (!validPortion(portion)) {
+    recipeTotal.textContent = 'The portion exceeds the diary limit. Check the weights and servings.';
+    return;
+  }
+  recipeTotal.textContent = `${number.format(portion.calories)} kcal eaten · ${number.format(Math.round(recipeNutrition(1).calories))} kcal for the full recipe`;
+  macroStatus.textContent = macroKeys.filter(key => Number.isFinite(portion.macros[key]))
+    .map(key => `${macroNames[key]} ${grams.format(portion.macros[key])} g`).join(' · ');
+  use.disabled = false;
+  return portion;
 }
 
 byId('open-ingredients').addEventListener('click', () => {
   foodDialog.close();
   recipe = [];
   ingredientSearch.value = '';
+  byId('recipe-name').value = '';
+  byId('recipe-status').textContent = '';
   byId('recipe-servings').value = 1;
   byId('servings-eaten').value = 1;
   ingredientDialog.showModal();
@@ -167,9 +181,21 @@ byId('servings-eaten').addEventListener('input', updateRecipeTotal);
 byId('use-recipe').addEventListener('click', () => {
   const portion = updateRecipeTotal();
   if (portion) {
-    const name = recipe.length === 1 ? recipe[0].name : '';
+    const name = byId('recipe-name').value.trim() || (recipe.length === 1 ? recipe[0].name : '');
     setFoodCalories(ingredientDialog, portion.calories, name, portion.macros);
   }
+});
+
+byId('recipe-name').addEventListener('input', updateRecipeTotal);
+byId('save-recipe').addEventListener('click', () => {
+  const serving = recipeServing();
+  const food = byId('recipe-name').value.trim();
+  if (!serving || !food) return;
+  const portion = portionOf(serving, 1);
+  if (!validPortion(portion)) return;
+  const savedFoods = withSavedFood({ ...portion, food, kind: 'recipe' });
+  const saved = save({ ...state, savedFoods });
+  byId('recipe-status').textContent = saveMessage(saved, food + ' added to saved foods.');
 });
 
 function addScript() {

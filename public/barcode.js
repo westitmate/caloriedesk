@@ -1,0 +1,146 @@
+'use strict';
+
+const barcodeDialog = byId('barcode-dialog');
+const barcodeForm = byId('barcode-form');
+const portionForm = byId('barcode-portion');
+const barcodeStatus = byId('barcode-status');
+const cameraButton = byId('barcode-camera');
+const barcodeVideo = byId('barcode-video');
+let barcodeRequest = null;
+let barcodeProduct = null;
+let cameraRun = null;
+
+function clearBarcodeLookup() {
+  barcodeRequest?.abort();
+  barcodeRequest = null;
+  barcodeProduct = null;
+  portionForm.hidden = true;
+  barcodeStatus.textContent = '';
+}
+
+function stopBarcodeCamera() {
+  cameraRun = null;
+  barcodeVideo.srcObject?.getTracks().forEach(track => track.stop());
+  barcodeVideo.srcObject = null;
+  barcodeVideo.hidden = true;
+  cameraButton.textContent = 'Scan with camera';
+}
+
+byId('open-barcode').addEventListener('click', () => {
+  foodDialog.close();
+  barcodeForm.reset();
+  clearBarcodeLookup();
+  barcodeDialog.showModal();
+  barcodeForm.elements.code.focus();
+});
+byId('close-barcode').addEventListener('click', () => returnToFood(barcodeDialog));
+barcodeDialog.addEventListener('cancel', event => {
+  event.preventDefault();
+  returnToFood(barcodeDialog);
+});
+barcodeDialog.addEventListener('close', () => {
+  if (barcodeDialog.open) return;
+  clearBarcodeLookup();
+  stopBarcodeCamera();
+});
+barcodeForm.elements.code.addEventListener('input', clearBarcodeLookup);
+barcodeForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  clearBarcodeLookup();
+  stopBarcodeCamera();
+  const request = new AbortController();
+  barcodeRequest = request;
+  barcodeStatus.textContent = 'Looking up product…';
+  try {
+    const response = await fetch('/api/barcode/' + barcodeForm.elements.code.value, { signal: request.signal });
+    const data = await response.json();
+    if (barcodeRequest !== request || !barcodeDialog.open) return;
+    if (!response.ok) {
+      barcodeStatus.textContent = data.error ?? 'Product lookup failed.';
+      return;
+    }
+    barcodeProduct = data;
+    byId('barcode-product').textContent = data.food;
+    barcodeStatus.textContent = number.format(Math.round(data.calories)) + ' kcal per 100 g or 100 mL';
+    portionForm.reset();
+    portionForm.elements.amount.value = '100';
+    portionForm.hidden = false;
+    renderBarcodePortion();
+    portionForm.elements.amount.focus();
+  } catch {
+    if (barcodeRequest === request && barcodeDialog.open) barcodeStatus.textContent = 'Barcode lookup needs an internet connection.';
+  } finally {
+    if (barcodeRequest === request) barcodeRequest = null;
+  }
+});
+
+function renderBarcodePortion() {
+  const amount = portionForm.elements.amount;
+  amount.setCustomValidity('');
+  if (!barcodeProduct || !amount.validity.valid) {
+    byId('barcode-total').textContent = '';
+    return;
+  }
+  const portion = portionOf(barcodeProduct, amount.valueAsNumber / 100);
+  amount.setCustomValidity(validPortion(portion) ? '' : 'This portion exceeds the diary limit.');
+  byId('barcode-total').textContent = amount.validity.valid ? number.format(portion.calories) + ' kcal for this portion' : '';
+  return portion;
+}
+
+portionForm.elements.amount.addEventListener('input', renderBarcodePortion);
+portionForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const portion = renderBarcodePortion();
+  if (portionForm.reportValidity() && portion) {
+    if (!foodForm.elements.food.value.trim()) foodForm.elements.food.value = barcodeProduct.food;
+    setFoodCalories(barcodeDialog, portion.calories, barcodeProduct.food, portion.macros);
+  }
+});
+
+cameraButton.hidden = !('BarcodeDetector' in window && navigator.mediaDevices?.getUserMedia);
+cameraButton.addEventListener('click', async () => {
+  if (cameraRun) {
+    stopBarcodeCamera();
+    barcodeStatus.textContent = '';
+    return;
+  }
+  clearBarcodeLookup();
+  const run = {};
+  cameraRun = run;
+  cameraButton.textContent = 'Stop camera';
+  barcodeStatus.textContent = 'Starting camera…';
+  try {
+    const formats = (await BarcodeDetector.getSupportedFormats())
+      .filter(format => ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'itf'].includes(format));
+    if (cameraRun !== run) return;
+    if (!formats.length) throw new Error('No supported barcode formats.');
+    const detector = new BarcodeDetector({ formats });
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } });
+    if (cameraRun !== run || !barcodeDialog.open) {
+      stream.getTracks().forEach(track => track.stop());
+      return;
+    }
+    barcodeVideo.srcObject = stream;
+    barcodeVideo.hidden = false;
+    await barcodeVideo.play();
+    if (cameraRun !== run) return;
+    barcodeStatus.textContent = 'Hold the barcode inside the camera view.';
+    const started = performance.now();
+    while (cameraRun === run && barcodeDialog.open && performance.now() - started < 30000) {
+      const results = await detector.detect(barcodeVideo);
+      if (cameraRun !== run || !barcodeDialog.open) return;
+      const code = results.find(item => /^\d{8,14}$/.test(item.rawValue))?.rawValue;
+      if (code) {
+        barcodeForm.elements.code.value = code;
+        barcodeForm.requestSubmit();
+        return;
+      }
+      await new Promise(resolve => setTimeout(resolve, 160));
+    }
+    if (cameraRun === run) barcodeStatus.textContent = 'No barcode was detected. Scan again or enter the number.';
+  } catch {
+    if (cameraRun === run) barcodeStatus.textContent = 'Camera scanning is unavailable. Enter the barcode number.';
+  } finally {
+    if (cameraRun === run) stopBarcodeCamera();
+  }
+});
