@@ -130,16 +130,31 @@ cameraButton.addEventListener('click', async () => {
     if (cameraRun !== run) return;
     if (!formats.length) throw new Error('No supported barcode formats.');
     const detector = new BarcodeDetector({ formats });
-    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } });
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: {
+        facingMode: { ideal: 'environment' },
+        width: { ideal: 1280 },
+        height: { ideal: 720 },
+      },
+    });
     if (cameraRun !== run || !barcodeDialog.open) {
       stream.getTracks().forEach(track => track.stop());
       return;
     }
     barcodeVideo.srcObject = stream;
     barcodeVideo.hidden = false;
+
+    const [track] = stream.getVideoTracks();
+    if (track?.getCapabilities?.().focusMode?.includes('continuous')) {
+      const constraints = track.getConstraints();
+      track.applyConstraints({
+        ...constraints,
+        advanced: [...(constraints.advanced ?? []), { focusMode: 'continuous' }],
+      }).catch(() => {}); // Devices can decline autofocus while still supplying usable video.
+    }
     await barcodeVideo.play();
     if (cameraRun !== run) return;
-    barcodeStatus.textContent = 'Hold the barcode inside the camera view.';
+    barcodeStatus.textContent = 'Hold the barcode steady. If it looks blurry, move the pack back until the lines are sharp.';
     const started = performance.now();
     while (cameraRun === run && barcodeDialog.open && performance.now() - started < 30000) {
       const results = await detector.detect(barcodeVideo);
