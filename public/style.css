@@ -76,9 +76,10 @@ h3 { font-size: 1.02rem; letter-spacing: -.02em; }
 .icon { display: inline-grid; place-items: center; min-width: 2.75rem; padding: 0 .35rem; line-height: 1; flex: none; }
 .diary-heading { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; }
 .date-bar { display: flex; align-items: center; gap: .45rem; }
-.date-bar input { width: 9.6rem; min-height: 2.75rem; }
-.date-bar .icon { background: var(--surface); }
-.date-bar .text-button { padding-inline: .55rem; }
+.date-bar input, .date-bar button { height: 2.8rem; }
+.date-bar input { width: 9.6rem; }
+.date-bar .icon { min-width: 2.8rem; background: var(--surface); }
+#today { flex: none; padding-inline: .65rem; }
 .summary {
   --hero-bg: #223d69;
   --ring-fill: #8de2cb;
@@ -276,6 +277,8 @@ html:has(dialog[open]) { overflow: hidden; }
   main { padding-bottom: calc(5.8rem + env(safe-area-inset-bottom)); }
   .diary-heading { grid-template-columns: minmax(0, 1fr) auto; }
   .date-bar { grid-column: 1 / -1; }
+  .date-bar label { flex: 1; }
+  .date-bar input { width: 100%; }
   .diary-grid, .meal-grid, .two-col { grid-template-columns: 1fr; }
   .diary-grid { gap: 0; }
   #diary .section-heading { margin-top: 1.15rem; }
@@ -288,9 +291,9 @@ html:has(dialog[open]) { overflow: hidden; }
 }
 @media (max-width: 480px) {
   .diary-heading > .primary { padding-inline: .6rem; }
-  .date-bar { gap: .16rem; }
-  .date-bar input { width: clamp(8.4rem, 42vw, 9.6rem); padding-inline: .3rem; }
-  .date-bar .text-button { padding-inline: .3rem; }
+  .date-bar { gap: .3125rem; }
+  .date-bar input { padding-inline: .4rem; }
+  #today { padding-inline: .5rem; }
   .summary { grid-template-areas: "main ring" "stats stats"; gap: .7rem; }
   .summary:not(.no-goal) .calorie-ring { width: clamp(4.8rem, 19vw, 6.5rem); }
   .summary .hero-value strong { font-size: clamp(1.9rem, 8vw, 2.8rem); }
