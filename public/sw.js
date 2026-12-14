@@ -2,13 +2,15 @@
 
 const prefix = 'calorie-diary-';
 // Bump when changing any bundled app asset to replace the offline copy.
-const version = 'v11';
+const version = 'v12';
 const shellCache = prefix + 'shell-' + version;
 const photoCache = prefix + 'ocr-' + version;
 const shell = new Set([
   '/', '/style.css', '/icons.css', '/app.js', '/food-tools.js', '/advanced.js', '/barcode.js', '/pwa.js', '/foods.json',
   '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png',
   '/icons/icon-maskable-512.png', '/icons/apple-touch-icon.png',
+  '/icons/diary/breakfast.png', '/icons/diary/lunch.png', '/icons/diary/dinner.png', '/icons/diary/snacks.png',
+  '/icons/diary/water.png', '/icons/diary/exercise.png', '/icons/diary/weight.png',
 ]);
 const photoAssets = new Set([
   '/ocr/tesseract.min.js', '/ocr/worker.min.js', '/ocr/tesseract-core-lstm.wasm.js', '/ocr/eng.traineddata.gz',
