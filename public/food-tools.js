@@ -100,8 +100,8 @@ async function showIngredientResults() {
     const rank = food => food.words.length - terms.filter(term => food.words.includes(term)).length * 5;
     matches.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
     status.textContent = matches.length ? '' : 'No matches. Try a simpler food name or scan the package barcode.';
-    results.replaceChildren(...matches.slice(0, 12).map(food =>
-      button(`${food.name} · ${number.format(food.kcal)} kcal per 100 g`, () => {
+    results.replaceChildren(...matches.slice(0, 12).map(food => {
+      const result = button(food.name, () => {
         selectedIngredient = food;
         byId('ingredient-choice').textContent = food.name;
         results.replaceChildren();
@@ -111,7 +111,10 @@ async function showIngredientResults() {
         ingredientForm.hidden = false;
         renderFoodPortion();
         (selectedFoodPortion() ? byId('use-ingredient') : ingredientWeight).focus();
-      })));
+      });
+      result.append(element('span', number.format(food.kcal) + ' kcal per 100 g', 'search-result-energy'));
+      return result;
+    }));
   } catch {
     if (query === ingredientSearch.value && ingredientDialog.open) {
       status.textContent = 'Could not load the food database. Edit your search to try again.';

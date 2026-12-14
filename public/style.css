@@ -262,8 +262,9 @@ html:has(dialog[open]) { overflow: hidden; }
 .food-name-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .55rem; align-items: end; }
 .food-name-search:has(button[hidden]) { grid-template-columns: 1fr; }
 #ingredient-calories { display: block; font-weight: 700; }
-.search-results { display: grid; max-height: 14rem; overflow-y: auto; border: 1px solid var(--line); border-radius: .65rem; }
-.search-results button { text-align: left; justify-self: stretch; border-radius: 0; }
+.search-results { max-height: 14rem; overflow-y: auto; border: 1px solid var(--line); border-radius: .65rem; }
+.search-results button { display: block; width: 100%; text-align: left; border-radius: 0; overflow-wrap: anywhere; }
+.search-result-energy { display: block; margin-top: .15rem; color: var(--muted); font-size: .85rem; font-weight: 500; }
 .search-results button + button { border-top: 1px solid var(--line); }
 .photo-plate { display: grid; justify-items: start; gap: .55rem; padding-top: .75rem; border-top: 1px solid var(--line); }
 .photo-plate a { text-decoration: none; }
