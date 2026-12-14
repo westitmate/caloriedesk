@@ -23,3 +23,12 @@
 .glyph-photo { --glyph: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwBAMAAAClLOS0AAAAMFBMVEVMaXH////////////////////////////////////////////////////////////6w4mEAAAAD3RSTlMAzODAkHxYBzOfHKj7pmpzV0zOAAAACXBIWXMAAAsTAAALEwEAmpwYAAAA+ElEQVQ4y2NgGNSAw1kQCEwa0MXZ/f+Dwc8CNAmW/1DggCbR//8TyCj9/z/QJOz/B4Ao1v+fUcXhAlAFcPfAjQAbCXEbewyypRBHfCkAm4LsTKizQeb1IDQjDD4BZPkjWQd3yheQOz5hho8+yI3yH6G8ssmW6VAmWAwmwab///+nBCwS8SDXfMWUYPv//5DO//8JGBJF//8u4Nr/Xx1DIv//BQYG7v/fMCTm/1nAwMB1/ieGBMQ7+p+Jl8BpVP7/DdgtL/r/G7tzcXoQZ5DgDkScwY4M8EvgjFqciQGanJEBJPnAMwAyCEAkURRwtACRyZABZoYbLAAAnMbg9AXwqQoAAAAASUVORK5CYII="); }
 .glyph-download { --glyph: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwBAMAAAClLOS0AAAAMFBMVEVMaXH////////////////////////////////////////////////////////////6w4mEAAAAD3RSTlMAzOUlrysh6H6SwD8Elza3LIkvAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAxUlEQVQ4y2NgoC9IccMh4f8Fh4T8x1EJIiRSnGESaEHs/8kAIsGsjxrE/v+VIRJG/1EljP4DtQAlmPX/q6FIAAVKQRJG/78HMKBp+R4g/xEsz4ChRf4jpgawFvmPmBrAWoAAUwNICxAoY0lOIC0gbyJEYMnJCK4BKgILO+b//wNQQhMeqJu0GbBLoIf/gEqs/4Quof8LTM3/34AqzvH/J5h+//+TIArQ//8VLMH7HwNAjODpRxf/cQBiJussVKNWBtCp/AAAtO2OCwu1WnoAAAAASUVORK5CYII="); }
 .glyph-csv { --glyph: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwBAMAAAClLOS0AAAAMFBMVEVMaXH////////////////////////////////////////////////////////////6w4mEAAAAD3RSTlMAzK8i5i7BgJIE89xxSJfuTbROAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAzklEQVQ4y2NgIAuwtglCgJTTBWRxzvr/cPDNAEmC/T8ScEaSiP//G2rU+v//vyBp6f9fAGXJ//ZH1pL/G8aS/2iCrEX+I4LF7P/fFasEA1BLAFYJZC0oEgxItqBKALUkYJUAavmLIaH/C+hL6f+fMCTOQ4LlC4bENIjELwwJzkPgEPuIIYHGH3AJI0FBZRiJIqH/HxQQEJI4CZxGjfqDOAlExoEA/2/wrHaAASWv/sDInGDg//8rVILvPxoowFIAgMD3CRhFBhhkBJBX8AAAYArWtuIgFlEAAAAASUVORK5CYII="); }
+
+/* Full-colour illustrations for diary categories. */
+.glyph-breakfast { --diary-icon: url("/icons/diary/breakfast.png"); }
+.glyph-lunch { --diary-icon: url("/icons/diary/lunch.png"); }
+.glyph-dinner { --diary-icon: url("/icons/diary/dinner.png"); }
+.glyph-snacks { --diary-icon: url("/icons/diary/snacks.png"); }
+.glyph-water { --diary-icon: url("/icons/diary/water.png"); }
+.glyph-exercise { --diary-icon: url("/icons/diary/exercise.png"); }
+.glyph-weight { --diary-icon: url("/icons/diary/weight.png"); }
