@@ -207,7 +207,7 @@
     </div>
     <p id="backup-status" class="small" role="status"></p>
   </div>
-  <p class="privacy" id="storage-note">Diary illustrations from <a href="https://github.com/jdecked/twemoji" target="_blank" rel="noopener">Twemoji</a>, by Twitter, Inc. and contributors, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
+  <p class="privacy">Diary illustrations from <a href="https://github.com/jdecked/twemoji" target="_blank" rel="noopener">Twemoji</a>, by Twitter, Inc. and contributors, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
 </section>
 <p class="privacy" id="storage-note">Your records are saved in this browser.</p>
 <button type="button" class="secondary install-app" id="install-app" hidden>Install CalorieDesk</button>
@@ -217,7 +217,7 @@
   <form id="food-form">
     <div class="dialog-heading"><h2 id="food-title" tabindex="-1" autofocus>Log food</h2><button type="button" id="close-dialog" class="icon" aria-label="Close"><span class="glyph glyph-close" aria-hidden="true"></span></button></div>
     <div id="food-tools" class="food-tools" aria-label="Food entry methods">
-      <button type="button" class="secondary" id="open-ingredients"><span class="glyph glyph-ingredients" aria-hidden="true"></span><span>Search ingredients</span></button>
+      <button type="button" class="secondary" id="open-ingredients"><span class="glyph glyph-ingredients" aria-hidden="true"></span><span>Find calories</span></button>
       <button type="button" class="secondary" id="open-barcode"><span class="glyph glyph-barcode" aria-hidden="true"></span><span>Scan barcode</span></button>
       <button type="button" class="secondary" id="open-photo"><span class="glyph glyph-photo" aria-hidden="true"></span><span>Use a photo</span></button>
     </div>
@@ -238,16 +238,22 @@
   </form>
 </dialog>
 <dialog id="ingredient-dialog" aria-labelledby="ingredient-title">
-  <div class="dialog-heading"><h2 id="ingredient-title">Calculate from ingredients</h2><button type="button" id="cancel-ingredients" class="icon" aria-label="Back to food entry"><span class="glyph glyph-back" aria-hidden="true"></span></button></div>
+  <div class="dialog-heading"><h2 id="ingredient-title">Find calories</h2><button type="button" id="cancel-ingredients" class="icon" aria-label="Back to food entry"><span class="glyph glyph-back" aria-hidden="true"></span></button></div>
   <div class="tool-stack">
-    <label>Search for an ingredient<input id="ingredient-search" type="search" maxlength="100" placeholder="e.g. cooked white rice" autocomplete="off"></label>
+    <div class="food-name-search">
+      <label>Food name<input id="ingredient-search" type="search" maxlength="100" placeholder="e.g. 150 g cooked white rice" autocomplete="off"></label>
+      <button type="button" class="secondary" id="speak-food" hidden>Speak</button>
+    </div>
     <p id="ingredient-status" class="small tool-status" role="status"></p>
     <div id="ingredient-results" class="search-results"></div>
     <form id="ingredient-form" hidden>
       <p id="ingredient-choice"></p>
       <label>Ingredient weight (g)<input name="grams" type="number" inputmode="decimal" min="0.1" max="20000" step="0.1" required></label>
       <output id="ingredient-calories" class="small" aria-live="polite"></output>
-      <button class="secondary">Add ingredient</button>
+      <div class="compact-actions">
+        <button type="button" class="primary" id="use-ingredient" disabled>Use in diary</button>
+        <button class="secondary" id="add-ingredient">Add to recipe</button>
+      </div>
     </form>
     <ul id="ingredients-list" class="entries"></ul>
     <div class="form-grid">

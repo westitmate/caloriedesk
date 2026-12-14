@@ -1,7 +1,9 @@
 package au.com.westitmate.caloriedesk
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.speech.RecognizerIntent
 import androidx.activity.result.ActivityResult
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.aggregate.AggregateMetric
@@ -88,6 +90,35 @@ class CalorieDeskNativePlugin : Plugin() {
                 call.reject("Could not read Health Connect for this date. Check your permissions and date.")
             }
         }
+    }
+
+    @PluginMethod
+    fun dictateFood(call: PluginCall) {
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-AU")
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "Say a food name or a weight and food")
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+        }
+        activity.runOnUiThread {
+            try {
+                startActivityForResult(call, intent, "onFoodDictated")
+            } catch (_: ActivityNotFoundException) {
+                call.reject("Speech recognition is unavailable on this phone.")
+            } catch (_: SecurityException) {
+                call.reject("Speech recognition is unavailable on this phone.")
+            }
+        }
+    }
+
+    @ActivityCallback
+    private fun onFoodDictated(call: PluginCall?, result: ActivityResult) {
+        val text = if (result.resultCode == Activity.RESULT_OK) {
+            result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+        } else {
+            ""
+        }
+        call?.resolve(JSObject().put("text", text))
     }
 
     @PluginMethod

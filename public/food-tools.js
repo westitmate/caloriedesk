@@ -4,6 +4,9 @@ const ingredientDialog = byId('ingredient-dialog');
 const photoDialog = byId('photo-dialog');
 const ingredientSearch = byId('ingredient-search');
 const ingredientForm = byId('ingredient-form');
+const ingredientWeight = ingredientForm.elements.grams;
+const ingredientStatus = byId('ingredient-status');
+const speakFood = byId('speak-food');
 const labelImage = byId('label-image');
 const labelForm = byId('label-form');
 const labelEnergy = byId('label-energy');
@@ -54,10 +57,33 @@ function loadCatalogue() {
   return catalogue;
 }
 
+function foodLookupQuery(query) {
+  const text = query.trim().replace(/^(?:how many calories (?:are )?in|calories (?:for|in|of))\s+/i, '');
+  const portion = /^(\d+(?:[.,]\d+)?)\s*(?:grams?|g)\b\s*(?:of\s+)?|[\s,]+(\d+(?:[.,]\d+)?)\s*(?:grams?|g)\b[.?!]*$/i.exec(text);
+  if (!portion) return { terms: searchWords(text), weight: '' };
+  const name = text.slice(0, portion.index) + text.slice(portion.index + portion[0].length);
+  return { terms: searchWords(name), weight: Number((portion[1] ?? portion[2]).replace(',', '.')) };
+}
+
+function selectedFoodPortion() {
+  if (!selectedIngredient || !ingredientWeight.validity.valid) return;
+  const portion = portionOf({ calories: selectedIngredient.kcal, macros: selectedIngredient }, ingredientWeight.valueAsNumber / 100);
+  if (validPortion(portion)) return portion;
+}
+
+function renderFoodPortion() {
+  const portion = selectedFoodPortion();
+  byId('use-ingredient').disabled = !portion;
+  byId('add-ingredient').disabled = !portion;
+  byId('ingredient-calories').textContent = portion
+    ? number.format(portion.calories) + ' kcal for this portion'
+    : ingredientWeight.validity.valid ? 'This portion exceeds the diary limit.' : '';
+}
+
 async function showIngredientResults() {
   const query = ingredientSearch.value;
-  const terms = searchWords(query);
-  const status = byId('ingredient-status');
+  const { terms, weight } = foodLookupQuery(query);
+  const status = ingredientStatus;
   const results = byId('ingredient-results');
   results.replaceChildren();
   selectedIngredient = null;
@@ -73,7 +99,7 @@ async function showIngredientResults() {
     const matches = foods.filter(food => terms.every(term => food.words.some(word => word.startsWith(term))));
     const rank = food => food.words.length - terms.filter(term => food.words.includes(term)).length * 5;
     matches.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
-    status.textContent = matches.length ? '' : 'No matches. Try a simpler ingredient name.';
+    status.textContent = matches.length ? '' : 'No matches. Try a simpler food name or scan the package barcode.';
     results.replaceChildren(...matches.slice(0, 12).map(food =>
       button(`${food.name} · ${number.format(food.kcal)} kcal per 100 g`, () => {
         selectedIngredient = food;
@@ -81,9 +107,10 @@ async function showIngredientResults() {
         results.replaceChildren();
         status.textContent = '';
         ingredientForm.reset();
-        byId('ingredient-calories').textContent = '';
+        ingredientWeight.value = weight;
         ingredientForm.hidden = false;
-        ingredientForm.elements.grams.focus();
+        renderFoodPortion();
+        (selectedFoodPortion() ? byId('use-ingredient') : ingredientWeight).focus();
       })));
   } catch {
     if (query === ingredientSearch.value && ingredientDialog.open) {
@@ -155,7 +182,7 @@ function updateRecipeTotal() {
 byId('open-ingredients').addEventListener('click', () => {
   foodDialog.close();
   recipe = [];
-  ingredientSearch.value = '';
+  ingredientSearch.value = foodForm.elements.food.value;
   byId('recipe-name').value = '';
   byId('recipe-status').textContent = '';
   byId('recipe-servings').value = 1;
@@ -166,16 +193,55 @@ byId('open-ingredients').addEventListener('click', () => {
   ingredientSearch.focus();
 });
 ingredientSearch.addEventListener('input', showIngredientResults);
-ingredientForm.elements.grams.addEventListener('input', event => {
-  const grams = event.target;
-  byId('ingredient-calories').textContent = selectedIngredient && grams.validity.valid
-    ? number.format(Math.round(grams.valueAsNumber * selectedIngredient.kcal / 100)) + ' kcal'
-    : '';
+ingredientWeight.addEventListener('input', renderFoodPortion);
+byId('use-ingredient').addEventListener('click', () => {
+  const portion = selectedFoodPortion();
+  if (portion) setFoodCalories(ingredientDialog, portion.calories, selectedIngredient.name, portion.macros);
+});
+
+const FoodSpeechRecognition = window.SpeechRecognition ?? window.webkitSpeechRecognition;
+let foodSpeechSession;
+if (nativeTools?.dictateFood || FoodSpeechRecognition) speakFood.hidden = false;
+
+function recogniseFoodInBrowser() {
+  return new Promise((resolve, reject) => {
+    const recognition = new FoodSpeechRecognition();
+    recognition.lang = 'en-AU';
+    foodSpeechSession = recognition;
+    recognition.onresult = event => resolve({ text: event.results[0][0].transcript });
+    recognition.onerror = () => reject(Error('Voice input is unavailable.'));
+    recognition.onend = () => resolve({ text: '' });
+    recognition.start();
+  });
+}
+
+speakFood.addEventListener('click', async () => {
+  speakFood.disabled = true;
+  const previousStatus = ingredientStatus.textContent;
+  ingredientStatus.textContent = 'Say a food name or a weight and food.';
+  try {
+    const result = nativeTools?.dictateFood ? await nativeTools.dictateFood() : await recogniseFoodInBrowser();
+    if (!ingredientDialog.open) return;
+    if (result.text?.trim()) {
+      ingredientSearch.value = result.text.trim().slice(0, ingredientSearch.maxLength);
+      await showIngredientResults();
+    } else {
+      ingredientStatus.textContent = previousStatus;
+    }
+  } catch {
+    if (ingredientDialog.open) ingredientStatus.textContent = 'Voice input is unavailable. Type the food name to search.';
+  } finally {
+    foodSpeechSession = undefined;
+    speakFood.disabled = false;
+  }
+});
+ingredientDialog.addEventListener('close', () => {
+  if (!ingredientDialog.open) foodSpeechSession?.abort();
 });
 ingredientForm.addEventListener('submit', event => {
   event.preventDefault();
-  if (!selectedIngredient) return;
-  recipe.push({ ...selectedIngredient, grams: ingredientForm.elements.grams.valueAsNumber });
+  if (!selectedFoodPortion()) return;
+  recipe.push({ ...selectedIngredient, grams: ingredientWeight.valueAsNumber });
   ingredientSearch.value = '';
   showIngredientResults();
   renderRecipe();
