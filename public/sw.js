@@ -2,7 +2,7 @@
 
 const prefix = 'calorie-diary-';
 // Bump when changing any bundled app asset to replace the offline copy.
-const version = 'v11';
+const version = 'v12';
 const shellCache = prefix + 'shell-' + version;
 const photoCache = prefix + 'ocr-' + version;
 const shell = new Set([

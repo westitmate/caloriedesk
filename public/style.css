@@ -261,6 +261,13 @@ html:has(dialog[open]) { overflow: hidden; }
 @media (max-width: 760px) {
   .shell { width: calc(100% - 1.5rem); }
   .top-inner { min-height: 3.7rem; padding-top: env(safe-area-inset-top); }
+  .brand { font-size: 1.0625rem; }
+  h1 { font-size: 1.75rem; font-weight: 750; }
+  h2 { font-size: 1.0625rem; }
+  h3 { font-size: 1rem; }
+  .primary, .secondary, .text-button, .summary-action { font-size: .9rem; }
+  .hero-value strong { font-size: clamp(2rem, 9vw, 2.375rem); }
+  .metric strong { font-size: 1.0625rem; }
   nav {
     position: fixed; z-index: 2; inset: auto 0 0; display: grid;
     grid-template-columns: repeat(5,minmax(0,1fr)); gap: .25rem;
@@ -289,7 +296,6 @@ html:has(dialog[open]) { overflow: hidden; }
   .date-bar .text-button { padding-inline: .3rem; }
   .summary { grid-template-areas: "main ring" "stats stats"; gap: .7rem; }
   .summary:not(.no-goal) .calorie-ring { width: clamp(4.8rem, 19vw, 6.5rem); }
-  .summary .hero-value strong { font-size: clamp(2.5rem, 11vw, 3.1rem); }
   .summary-stats { padding-top: .55rem; }
   .summary-stats { max-width: none; gap: .35rem .7rem; }
   .summary-stats span { font-size: .77rem; }
@@ -304,7 +310,6 @@ html:has(dialog[open]) { overflow: hidden; }
   }
 }
 @media (max-width: 370px) {
-  .diary-heading h1 { font-size: 2rem; }
   .summary { grid-template-columns: minmax(0, 1fr) 5.25rem; }
   .calorie-ring { width: 5.25rem; }
   nav button { font-size: .69rem; }
