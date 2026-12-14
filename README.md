@@ -72,7 +72,7 @@ cd android
 
 Install `android/app/build/outputs/apk/debug/app-debug.apk` on an Android test phone. Under **Diary → Daily activity → Health Connect**, choose **Connect** and allow access to steps and active calories. Availability depends on the device, permissions and which data its fitness apps share. Health totals stay on the phone and are shown separately from manually logged exercise.
 
-Under **Log food → Find calories**, type a name or select **Speak** when voice input is available. A search such as `150 g cooked white rice` also fills the weight after you choose a match. Review the portion before using it in the diary. Search uses the bundled USDA catalogue. Android voice input uses the device's speech recognition service.
+Under **Log food → Find calories**, type a name or tap the microphone when voice input is available. A search such as `150 g cooked white rice` also fills the weight after you choose a match. Review the portion before using it in the diary. Search uses the bundled USDA catalogue. Android voice input uses the device's speech recognition service.
 
 To install the voice preview alongside an existing APK signed with a different key, build with `./gradlew assembleDebug -PvoicePreview`. The preview has a separate package ID and diary.
 

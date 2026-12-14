@@ -242,7 +242,12 @@
   <div class="tool-stack">
     <div class="food-name-search">
       <label>Food name<input id="ingredient-search" type="search" maxlength="100" placeholder="e.g. 150 g cooked white rice" autocomplete="off"></label>
-      <button type="button" class="secondary" id="speak-food" hidden>Speak</button>
+      <button type="button" class="icon" id="speak-food" aria-label="Speak" title="Speak" hidden>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <rect x="9" y="2" width="6" height="12" rx="3" />
+          <path d="M5 10v1a7 7 0 0 0 14 0v-1m-7 8v4m-3 0h6" />
+        </svg>
+      </button>
     </div>
     <p id="ingredient-status" class="small tool-status" role="status"></p>
     <div id="ingredient-results" class="search-results"></div>
