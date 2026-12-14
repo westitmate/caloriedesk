@@ -136,6 +136,7 @@ function setFormMacros(values = {}) {
 
 function renderDiary() {
   byId('diary-date').value = selectedDate;
+  byId('today').hidden = selectedDate === dateKey(new Date());
   const entries = state.entries.filter(entry => entry.date === selectedDate);
   renderMacros(entries);
   const logged = total(entries);
@@ -392,7 +393,10 @@ byId('add-food').addEventListener('click', () => openFood(meals[0], null, true))
 byId('close-dialog').addEventListener('click', () => foodDialog.close());
 byId('previous-day').addEventListener('click', () => showDay(stepDate(selectedDate, -1)));
 byId('next-day').addEventListener('click', () => showDay(stepDate(selectedDate, 1)));
-byId('today').addEventListener('click', () => showDay(dateKey(new Date())));
+byId('today').addEventListener('click', () => {
+  showDay(dateKey(new Date()));
+  byId('diary-date').focus({ preventScroll: true });
+});
 byId('diary-date').addEventListener('change', event => {
   if (event.target.value) showDay(event.target.value);
   else event.target.value = selectedDate;
