@@ -68,6 +68,15 @@
     <aside aria-labelledby="activity-heading">
       <div class="section-heading"><h2 id="activity-heading">Daily activity</h2></div>
       <div class="activity-grid">
+        <div class="card activity-card" id="health-connect-card" hidden>
+          <div class="meal-heading"><h3 class="titled-icon exercise-heading"><span class="glyph glyph-exercise" aria-hidden="true"></span>Health Connect</h3></div>
+          <dl class="health-totals">
+            <div><dt>Steps</dt><dd id="health-steps">—</dd></div>
+            <div><dt>Active calories</dt><dd id="health-calories">—</dd></div>
+          </dl>
+          <p class="small" id="health-status" role="status"></p>
+          <button type="button" class="secondary" id="health-connect-action" hidden>Connect</button>
+        </div>
         <div class="card activity-card">
           <div class="meal-heading"><h3 class="titled-icon water-heading"><span class="glyph glyph-water" aria-hidden="true"></span>Water</h3><span id="water-total"></span></div>
           <progress id="water-meter" max="1" value="0" aria-label="Water goal recorded" hidden></progress>
@@ -190,7 +199,7 @@
   <div class="page-heading"><h1>Diary data</h1></div>
   <div class="card">
     <h2>Backup and restore</h2>
-    <p>Download a backup of your diary, goals, exercise, water, weight and saved foods. Import a backup to merge its records into this browser.</p>
+    <p id="backup-description">Download a backup of your diary, goals, exercise, water, weight and saved foods. Import a backup to merge its records into this browser.</p>
     <div class="backup-actions">
       <button type="button" class="primary action-button" id="export-diary"><span class="glyph glyph-download" aria-hidden="true"></span><span>Download backup</span></button>
       <button type="button" class="secondary action-button" id="export-csv"><span class="glyph glyph-csv" aria-hidden="true"></span><span>Export diary CSV</span></button>
@@ -198,9 +207,9 @@
     </div>
     <p id="backup-status" class="small" role="status"></p>
   </div>
-  <p class="privacy">Diary illustrations from <a href="https://github.com/jdecked/twemoji" target="_blank" rel="noopener">Twemoji</a>, by Twitter, Inc. and contributors, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
+  <p class="privacy" id="storage-note">Diary illustrations from <a href="https://github.com/jdecked/twemoji" target="_blank" rel="noopener">Twemoji</a>, by Twitter, Inc. and contributors, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
 </section>
-<p class="privacy">Your records are saved in this browser.</p>
+<p class="privacy" id="storage-note">Your records are saved in this browser.</p>
 <button type="button" class="secondary install-app" id="install-app" hidden>Install CalorieDesk</button>
 <p id="announcement" class="sr" role="status"></p>
 </main>

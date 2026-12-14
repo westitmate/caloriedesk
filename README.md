@@ -59,4 +59,19 @@ The diary, goals, saved foods, progress and ingredient search work offline after
 
 When updating files in the PWA's cached bundles, increment the cache version in `public/sw.js` in the same commit. The new version activates after the old app windows close.
 
+## Android test build
+
+With Node.js 22+, JDK 21 and Android SDK Platform 36 installed:
+
+```sh
+npm ci
+npm run android:sync
+cd android
+./gradlew assembleDebug
+```
+
+Install `android/app/build/outputs/apk/debug/app-debug.apk` on an Android test phone. Under **Diary → Daily activity → Health Connect**, choose **Connect** and allow access to steps and active calories. Availability depends on the device, permissions and which data its fitness apps share. Health totals stay on the phone and are shown separately from manually logged exercise.
+
+The native app has its own diary storage. To move entries over, download a JSON backup from the web app's **Data** tab and import it in the Android app.
+
 Food catalogue source: [USDA FoodData Central, SR Legacy](https://fdc.nal.usda.gov/download-datasets/). Browser OCR components and their licenses are included in `public/ocr/`.

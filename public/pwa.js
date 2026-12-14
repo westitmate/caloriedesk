@@ -3,7 +3,7 @@
 const installButton = document.getElementById('install-app');
 let installPrompt;
 
-if ('serviceWorker' in navigator) {
+if (!window.Capacitor?.isNativePlatform?.() && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').catch(error => {
       console.warn('Offline mode could not start.', error);

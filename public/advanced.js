@@ -49,7 +49,72 @@ function resetWorkoutForm() {
   byId('cancel-workout').hidden = true;
 }
 
+const healthAction = byId('health-connect-action');
+let loadedHealthDate;
+let healthRead = 0;
+let healthConnected = false;
+
+async function renderHealthActivity(force = false) {
+  if (!nativeTools || (!force && selectedDate === loadedHealthDate)) return;
+  const date = selectedDate;
+  loadedHealthDate = date;
+  const read = ++healthRead;
+  const status = byId('health-status');
+  byId('health-connect-card').hidden = false;
+  byId('health-steps').textContent = '—';
+  byId('health-calories').textContent = '—';
+  status.textContent = 'Checking Health Connect…';
+  healthAction.disabled = true;
+  try {
+    const activity = await nativeTools.readActivity({ date });
+    if (read !== healthRead) return;
+    healthConnected = activity.connected === true;
+    healthAction.hidden = false;
+    healthAction.textContent = healthConnected ? 'Refresh' : 'Connect';
+    if (!activity.available) {
+      status.textContent = 'Set up or update Health Connect on this phone, then check again.';
+      healthAction.textContent = 'Check again';
+      healthConnected = true;
+      return;
+    }
+    if (!healthConnected) {
+      status.textContent = 'Allow read access to steps and active calories from your phone or fitness app.';
+      return;
+    }
+    if (Number.isFinite(activity.steps)) byId('health-steps').textContent = number.format(activity.steps);
+    if (Number.isFinite(activity.activeCalories)) {
+      byId('health-calories').textContent = number.format(Math.round(activity.activeCalories)) + ' kcal';
+    }
+    status.textContent = Number.isFinite(activity.steps) && Number.isFinite(activity.activeCalories)
+      ? 'From your connected health apps.'
+      : 'Missing values depend on your permissions and what your health app shares for this day.';
+  } catch (error) {
+    if (read !== healthRead) return;
+    status.textContent = error.message || 'Health data is temporarily unavailable.';
+    healthAction.hidden = false;
+    healthAction.textContent = 'Try again';
+    healthConnected = true;
+  } finally {
+    if (read === healthRead) healthAction.disabled = false;
+  }
+}
+
+healthAction.addEventListener('click', async () => {
+  if (!healthConnected) {
+    healthAction.disabled = true;
+    try {
+      await nativeTools.connectHealth();
+    } catch (error) {
+      byId('health-status').textContent = error.message || 'Could not open Health Connect.';
+      healthAction.disabled = false;
+      return;
+    }
+  }
+  await renderHealthActivity(true);
+});
+
 function renderActivity() {
+  renderHealthActivity();
   const water = dailyRecords('water');
   const amount = water.reduce((sum, entry) => sum + entry.amount, 0);
   const waterGoal = state.targets?.water;
@@ -374,13 +439,8 @@ byId('export-csv').addEventListener('click', () => {
   for (const entry of [...state.entries].sort((a, b) => a.date.localeCompare(b.date))) {
     rows.push([entry.date, entry.meal, entry.food, entry.calories, ...macroKeys.map(key => entry.macros?.[key])]);
   }
-  const file = new Blob(['\uFEFF', rows.map(row => row.map(csvCell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(file);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'CalorieDesk-' + dateKey(new Date()) + '.csv';
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  const content = '\uFEFF' + rows.map(row => row.map(csvCell).join(',')).join('\r\n');
+  exportFile('CalorieDesk-' + dateKey(new Date()) + '.csv', 'text/csv', content);
 });
 
 syncGoalForm();

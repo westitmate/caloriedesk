@@ -9,6 +9,9 @@ const grams = new Intl.NumberFormat('en-AU', { maximumFractionDigits: 1 });
 const shortDate = new Intl.DateTimeFormat('en-AU', { month: 'short', day: 'numeric' });
 const dayLabel = new Intl.DateTimeFormat('en-AU', { weekday: 'short', day: 'numeric' });
 const byId = id => document.getElementById(id);
+const nativeApp = window.Capacitor?.isNativePlatform?.() === true;
+const nativeTools = nativeApp ? window.Capacitor.Plugins.CalorieDeskNative : undefined;
+const apiUrl = path => nativeApp ? new URL(path, 'https://caloriedesk.caredesk-labs.workers.dev').href : path;
 const foodForm = byId('food-form');
 const foodDialog = byId('food-dialog');
 const goalForm = byId('goal-form');
@@ -29,7 +32,7 @@ let estimate = null;
 
 let featuresRequest;
 function optionalFeatures() {
-  featuresRequest ??= fetch('/api/features')
+  featuresRequest ??= fetch(apiUrl('/api/features'))
     .then(response => {
       if (!response.ok) throw new Error('Feature status is unavailable.');
       return response.json();
@@ -328,15 +331,34 @@ function mergeBackup(data, existing) {
   return { next: { ...existing, goal: existing.goal ?? backupGoal, entries: [...existing.entries, ...newEntries] }, count: newEntries.length };
 }
 
-byId('export-diary').addEventListener('click', () => {
-  const file = new Blob([JSON.stringify({ ...state, format: 'caloriedesk', version: 2 }, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(file);
+async function exportFile(name, mimeType, content) {
+  if (nativeTools) {
+    const status = byId('backup-status');
+    try {
+      const { saved } = await nativeTools.exportFile({ name, mimeType, text: content });
+      if (saved) status.textContent = 'Export saved.';
+    } catch (error) {
+      status.textContent = error.message || 'Could not save the export.';
+    }
+    return;
+  }
+  const url = URL.createObjectURL(new Blob([content], { type: mimeType }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = `CalorieDesk-${dateKey(new Date())}.json`;
+  link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+byId('export-diary').addEventListener('click', () => {
+  const content = JSON.stringify({ ...state, format: 'caloriedesk', version: 2 }, null, 2);
+  exportFile('CalorieDesk-' + dateKey(new Date()) + '.json', 'application/json', content);
 });
+
+if (nativeApp) {
+  byId('storage-note').textContent = 'Your records are saved on this device.';
+  byId('backup-description').textContent = 'Download a backup of your diary, goals, exercise, water, weight and saved foods. Import a backup to merge its records into this app.';
+}
 
 byId('import-diary').addEventListener('change', async event => {
   const input = event.target;

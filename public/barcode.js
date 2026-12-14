@@ -58,7 +58,7 @@ barcodeForm.addEventListener('submit', async event => {
   barcodeRequest = request;
   barcodeStatus.textContent = 'Looking up product…';
   try {
-    const response = await fetch('/api/barcode/' + barcodeForm.elements.code.value, { signal: request.signal });
+    const response = await fetch(apiUrl('/api/barcode/' + barcodeForm.elements.code.value), { signal: request.signal });
     const data = await response.json();
     if (barcodeRequest !== request || !barcodeDialog.open) return;
     if (!response.ok) {

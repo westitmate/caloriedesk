@@ -175,6 +175,9 @@ progress::-moz-progress-bar { background: var(--meter-color, var(--accent)); bor
 .activity-link { display: none; }
 .activity-link .glyph { margin-left: .25rem; vertical-align: -.1em; }
 #activity-heading { scroll-margin-top: 1rem; }
+.health-totals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; margin-block: .8rem; }
+.health-totals dt { font-size: .9rem; }
+.health-totals dd { margin: .2rem 0 0; font-size: 1.1rem; font-weight: 700; }
 .activity-card progress { margin-top: .65rem; }
 .activity-card .meal-heading { gap: .35rem; }
 #water-actions { margin-top: .6rem; gap: .35rem; }

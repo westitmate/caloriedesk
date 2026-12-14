@@ -358,6 +358,8 @@ async function scanLabel() {
       workerPath: new URL('worker.min.js', assetRoot).href,
       corePath: new URL('tesseract-core-lstm.wasm.js', assetRoot).href,
       langPath: assetRoot.href.replace(/\/$/, ''),
+      // Android asset packaging expands .gz files and removes the suffix.
+      gzip: !nativeApp,
       workerBlobURL: false
     });
     if (!active()) return;
@@ -413,7 +415,7 @@ labelAIForm.addEventListener('submit', async event => {
   scanButton.disabled = true;
   labelAIStatus.textContent = 'Reading the label with AI…';
   try {
-    const response = await fetch('/api/label-ai', {
+    const response = await fetch(apiUrl('/api/label-ai'), {
       method: 'POST',
       headers: { 'Content-Type': image.type, 'X-Label-Access-Code': labelAIForm.elements.code.value },
       body: image,
