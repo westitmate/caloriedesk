@@ -1,18 +1,18 @@
-# CalorieDesk for Cloudflare Workers
+# Calorie Desk for Cloudflare Workers
 
-This package contains the CalorieDesk web app and its ingredient catalogue, nutrition-label scanner, and installable PWA. It uses a Cloudflare Worker to serve static assets and look up barcodes. Tracking data is stored in the browser on the domain you open. If you previously used the ChatGPT-hosted version, your entries there stay on that domain and do not transfer automatically.
+This package contains the Calorie Desk web app and its ingredient catalogue, nutrition-label scanner, and installable PWA. It uses a Cloudflare Worker to serve static assets and look up barcodes. Tracking data is stored in the browser on the domain you open. If you previously used the ChatGPT-hosted version, your entries there stay on that domain and do not transfer automatically.
 
 - **Diary** logs meals, calories, macronutrients, water, exercise and daily weight. Copy yesterday’s entries into an empty meal slot.
 - **Saved foods** stores reusable diary items and recipes from the ingredient calculator. Choose a serving quantity, meal and date when logging a saved item.
 - **Goals** sets daily and weekend calorie goals, macro and water targets, and an optional exercise calorie adjustment.
 - **Progress** shows 7-, 30- and 90-day intake, weight, nutrition and activity views.
-- **Data** exports diary CSV and full JSON backups. Both original and current CalorieDesk backups can be imported. Imports merge by record ID, or by date for weight, while keeping existing values.
+- **Data** exports diary CSV and full JSON backups. Both original and current Calorie Desk backups can be imported. Imports merge by record ID, or by date for weight, while keeping existing values.
 
 The app sends only the barcode to the lookup endpoint. The Worker uses [Open Food Facts](https://world.openfoodfacts.org/), a community-maintained catalogue. Lookup needs internet access. Camera scanning also needs a secure context and a browser that supports barcode detection. Manual barcode entry is available on other browsers.
 
 ## Optional Australian barcode lookup and AI label reading
 
-For FatSecret, request trial access to the Australian dataset with barcode and localization scopes. Confirm that the account's OAuth IP allowlist works with your Worker's outbound IP setup before rollout. Store the Client ID and Client Secret as Worker secrets named `FATSECRET_CLIENT_ID` and `FATSECRET_CLIENT_SECRET`. CalorieDesk checks Open Food Facts first. FatSecret matches display a product name temporarily and direct the user to the label scanner for diary nutrition. CalorieDesk does not save the FatSecret match or its nutrient data. See the [FatSecret storage rules](https://platform.fatsecret.com/docs/guides/storable-data).
+For FatSecret, request trial access to the Australian dataset with barcode and localization scopes. Confirm that the account's OAuth IP allowlist works with your Worker's outbound IP setup before rollout. Store the Client ID and Client Secret as Worker secrets named `FATSECRET_CLIENT_ID` and `FATSECRET_CLIENT_SECRET`. Calorie Desk checks Open Food Facts first. FatSecret matches display a product name temporarily and direct the user to the label scanner for diary nutrition. Calorie Desk does not save the FatSecret match or its nutrient data. See the [FatSecret storage rules](https://platform.fatsecret.com/docs/guides/storable-data).
 
 For AI label reading, add a billed OpenAI API project key as the `OPENAI_API_KEY` Worker secret and a separate randomly generated `LABEL_AI_ACCESS_CODE` secret of at least 16 characters. Enter the access code in **Try AI label reading** after selecting a label photo. The optional scan sends that photo to OpenAI. Users review the extracted column and portion before saving. The standard label scanner runs in the browser.
 
@@ -45,14 +45,14 @@ The generated workers.dev URL is public by default. To keep the app private, use
 
 ## Deploy from GitHub
 
-1. Sign in to the Cloudflare account that will host CalorieDesk. Use the existing `westitmate/caloriedesk` GitHub repository.
+1. Sign in to the Cloudflare account that will host Calorie Desk. Use the existing `westitmate/caloriedesk` GitHub repository.
 2. In Cloudflare, go to **Workers & Pages → Create application → GitHub**, authorize the repository, and select it.
 3. Use Worker name `caloriedesk`, production branch `main` (or your default branch), and the repository root. Leave the dashboard build command empty. Wrangler prepares the OCR assets using the pinned npm dependencies. Set the deploy command to `npx wrangler deploy`.
 4. Select **Save and Deploy**. Each push to the configured production branch will deploy using the same settings. If you already deployed the Worker, connect the repository under the Worker's **Settings → Builds**.
 
 ## Install the app
 
-- **Android:** Open the HTTPS URL in Chrome. Tap **Install CalorieDesk** when shown, or open Chrome's menu and choose **Install app** or **Add to Home screen**.
+- **Android:** Open the HTTPS URL in Chrome. Tap **Install Calorie Desk** when shown, or open Chrome's menu and choose **Install app** or **Add to Home screen**.
 - **iPhone:** Open the URL in Safari. Tap **Share → Add to Home Screen**.
 
 The diary, goals, saved foods, progress and ingredient search work offline after a successful first visit and cache installation. Label scanning can work offline once the browser has downloaded and cached its OCR files during a successful scan. Meal-photo estimates still use the separate ChatGPT workflow and require internet access.

@@ -1,6 +1,6 @@
 {
   "appId": "au.com.westitmate.caloriedesk",
-  "appName": "CalorieDesk",
+  "appName": "Calorie Desk",
   "webDir": "public",
   "plugins": {
     "CapacitorHttp": {

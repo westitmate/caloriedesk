@@ -16,7 +16,6 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 2
         versionName "1.1.1"
-        manifestPlaceholders = [displayName: "CalorieDesk"]
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -28,7 +27,6 @@ android {
         debug {
             if (project.hasProperty('voicePreview')) {
                 applicationIdSuffix '.lookuppreview'
-                manifestPlaceholders = [displayName: "CalorieDesk Lookup Preview"]
             }
         }
         release {

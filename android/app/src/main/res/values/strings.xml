@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">CalorieDesk</string>
-    <string name="title_activity_main">CalorieDesk</string>
+    <string name="app_name">Calorie Desk</string>
+    <string name="title_activity_main">Calorie Desk</string>
     <string name="package_name">au.com.westitmate.caloriedesk</string>
     <string name="custom_url_scheme">au.com.westitmate.caloriedesk</string>
 </resources>

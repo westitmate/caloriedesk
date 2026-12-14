@@ -314,7 +314,7 @@ function validEntry(entry) {
 
 function mergeBackup(data, existing) {
   if (data?.format !== 'caloriedesk' || ![1, 2].includes(data.version) || !Array.isArray(data.entries) || !data.entries.every(validEntry)) {
-    throw new Error('Choose a valid CalorieDesk backup JSON file.');
+    throw new Error('Choose a valid Calorie Desk backup JSON file.');
   }
   const seen = new Set(existing.entries.map(entry => entry.id));
   const newEntries = [];
@@ -380,7 +380,7 @@ byId('import-diary').addEventListener('change', async event => {
     const added = count + merged.count;
     status.textContent = saveMessage(saved, added ? `Added ${number.format(added)} ${added === 1 ? 'record' : 'records'} and restored any missing goals.` : 'Backup merged. Your existing records and goals took priority.');
   } catch {
-    status.textContent = 'Choose a valid CalorieDesk backup JSON file.';
+    status.textContent = 'Choose a valid Calorie Desk backup JSON file.';
   }
 });
 

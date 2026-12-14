@@ -4,7 +4,7 @@
     <application
         android:allowBackup="false"
         android:icon="@drawable/caloriedesk_icon"
-        android:label="${displayName}"
+        android:label="@string/app_name"
         android:roundIcon="@drawable/caloriedesk_icon"
         android:supportsRtl="true"
         android:theme="@style/AppTheme">

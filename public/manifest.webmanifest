@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "CalorieDesk",
-  "short_name": "CalorieDesk",
+  "name": "Calorie Desk",
+  "short_name": "Calorie Desk",
   "description": "Log meals, calculate ingredient calories and track daily totals.",
   "lang": "en-AU",
   "start_url": "/",

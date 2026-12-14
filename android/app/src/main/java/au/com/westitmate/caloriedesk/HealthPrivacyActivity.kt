@@ -8,8 +8,8 @@ class HealthPrivacyActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AlertDialog.Builder(this)
-            .setTitle("CalorieDesk health data")
-            .setMessage("With your permission, CalorieDesk reads your daily steps and active calories from Health Connect. These totals are displayed on this device and are not uploaded to CalorieDesk or included in diary exports. You can revoke access in Health Connect at any time.")
+            .setTitle("Calorie Desk health data")
+            .setMessage("With your permission, Calorie Desk reads your daily steps and active calories from Health Connect. These totals are displayed on this device and are not uploaded to Calorie Desk or included in diary exports. You can revoke access in Health Connect at any time.")
             .setPositiveButton("Close") { _, _ -> finish() }
             .setOnDismissListener { finish() }
             .show()

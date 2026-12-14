@@ -2,7 +2,7 @@
 
 const prefix = 'calorie-diary-';
 // Bump when changing any bundled app asset to replace the offline copy.
-const version = 'v17';
+const version = 'v18';
 const shellCache = prefix + 'shell-' + version;
 const photoCache = prefix + 'ocr-' + version;
 const shell = new Set([
@@ -20,7 +20,7 @@ self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(shellCache);
     await cache.addAll([...shell].map(path => new Request(path, { cache: 'reload' })));
-    // Let the next load use the new shell even if another CalorieDesk tab is open.
+    // Let the next load use the new shell even if another Calorie Desk tab is open.
     await self.skipWaiting();
   })());
 });
