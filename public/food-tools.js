@@ -30,8 +30,8 @@ function returnToFood(dialog, filled = false) {
   if (filled) foodForm.elements.food.focus();
 }
 
-function setFoodCalories(dialog, calories, suggestedName = '', macros) {
-  if (!foodForm.elements.food.value.trim()) {
+function setFoodCalories(dialog, calories, suggestedName = '', macros, useSuggestedName = false) {
+  if (useSuggestedName || !foodForm.elements.food.value.trim()) {
     foodForm.elements.food.value = suggestedName.slice(0, 100);
     foodForm.elements.food.setCustomValidity('');
   }
@@ -182,7 +182,7 @@ function updateRecipeTotal() {
   return portion;
 }
 
-byId('open-ingredients').addEventListener('click', () => {
+function openIngredientLookup() {
   foodDialog.close();
   recipe = [];
   ingredientSearch.value = foodForm.elements.food.value;
@@ -194,12 +194,15 @@ byId('open-ingredients').addEventListener('click', () => {
   showIngredientResults();
   renderRecipe();
   ingredientSearch.focus();
-});
+}
+
+byId('open-ingredients').addEventListener('click', openIngredientLookup);
+byId('lookup-food-name').addEventListener('click', openIngredientLookup);
 ingredientSearch.addEventListener('input', showIngredientResults);
 ingredientWeight.addEventListener('input', renderFoodPortion);
 byId('use-ingredient').addEventListener('click', () => {
   const portion = selectedFoodPortion();
-  if (portion) setFoodCalories(ingredientDialog, portion.calories, selectedIngredient.name, portion.macros);
+  if (portion) setFoodCalories(ingredientDialog, portion.calories, selectedIngredient.name, portion.macros, true);
 });
 
 const FoodSpeechRecognition = window.SpeechRecognition ?? window.webkitSpeechRecognition;

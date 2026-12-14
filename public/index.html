@@ -222,7 +222,10 @@
       <button type="button" class="secondary" id="open-photo"><span class="glyph glyph-photo" aria-hidden="true"></span><span>Use a photo</span></button>
     </div>
     <label>Meal<select name="meal" required></select></label>
-    <label>Food or drink<input name="food" type="text" maxlength="100" placeholder="e.g. Yoghurt and berries" required></label>
+    <div class="food-name-search">
+      <label>Food or drink<input name="food" type="text" maxlength="100" placeholder="e.g. Green tea" required></label>
+      <button type="button" class="secondary" id="lookup-food-name">Look up</button>
+    </div>
     <label>Calories for your portion (kcal)<input name="calories" type="number" min="0" max="20000" step="1" inputmode="numeric" required></label>
     <details id="food-macros" class="macro-fields">
       <summary>Protein, carbs and fat</summary>
