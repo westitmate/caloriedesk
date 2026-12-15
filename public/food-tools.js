@@ -128,7 +128,9 @@ async function showIngredientResults() {
     const foods = await loadCatalogue();
     if (query !== ingredientSearch.value || !ingredientDialog.open) return;
     const matches = foods.filter(food => terms.every(term => food.words.some(word => word.startsWith(term))));
+    const phrase = terms.join(' ');
     const rank = food => food.words.length - terms.filter(term => food.words.includes(term)).length * 5
+      - (food.words.slice(0, terms.length).join(' ') === phrase ? 8 : 0)
       - (food.australian ? 2 : 0) - (unit === 'mL' && food.volume ? 5 : 0);
     matches.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
     status.textContent = matches.length ? '' : 'No matches. Try a simpler food name or scan the package barcode.';
