@@ -8,6 +8,8 @@ const ingredientAmount = ingredientForm.elements.amount;
 const ingredientStatus = byId('ingredient-status');
 const speakFood = byId('speak-food');
 const labelImage = byId('label-image');
+const labelCamera = byId('label-camera');
+let selectedLabelImage;
 const labelForm = byId('label-form');
 const labelEnergy = byId('label-energy');
 const mealEstimates = byId('meal-estimates');
@@ -382,10 +384,43 @@ function addScript() {
   return recogniserScript;
 }
 
+function labelNumber(digits) {
+  return Number(digits.replace(/,(?=\d{3}(?:[.,]|$))/g, '').replace(',', '.'));
+}
+
+function readTableEnergy(lines) {
+  const basisPattern = /\bper\s*(serving|serve|100\s*ml|100\s*g)\b/gi;
+  for (let index = 0; index < lines.length; index++) {
+    const columns = [...lines[index].matchAll(basisPattern)].map(([, basis]) =>
+      basis.toLowerCase().startsWith('serv') ? 'serve' : basis.replace(/\s/g, '').toLowerCase());
+    if (columns.length !== 2 || columns[0] === columns[1]) continue;
+    const nextLines = lines.slice(index + 1, index + 8);
+    const energyRow = nextLines.findIndex(line => /^\s*energy\b/i.test(line));
+    if (energyRow < 0) continue;
+    const energyLines = [nextLines[energyRow], ...nextLines.slice(energyRow + 1, energyRow + 3)
+      .filter(line => /^\s*[\d(]/.test(line) && !/\bg\b/i.test(line))];
+    for (const line of energyLines) {
+      const values = [...line.matchAll(/\b(\d[\d.,]*)\s*(kcal|cal(?:ories)?|kj)\b/gi)]
+        .map(([, digits, unit]) => ({ quantity: labelNumber(digits), isKJ: /^kj$/i.test(unit) }));
+      if (values.length !== 2 || values.some(value => !Number.isFinite(value.quantity) || value.isKJ !== values[0].isKJ)) continue;
+      return values.map(({ quantity, isKJ }, column) => ({
+        label: number.format(quantity) + (isKJ ? ' kJ' : ' kcal'),
+        kcal: isKJ ? quantity / 4.184 : quantity,
+        basis: columns[column],
+        macros: {},
+      }));
+    }
+  }
+  return [];
+}
+
 function readEnergyValues(text) {
+  const lines = text.split(/\r?\n/);
+  const table = readTableEnergy(lines);
+  if (table.length) return table;
   const matches = [];
-  for (const line of text.split(/\r?\n/)) {
-    const values = [...line.matchAll(/\b(\d[\d.,]*)\s*(kcal|kj|calories)\b/gi)];
+  for (const line of lines) {
+    const values = [...line.matchAll(/\b(\d[\d.,]*)\s*(kcal|kj|cal(?:ories)?)\b/gi)];
     const usCalories = line.match(/^\s*calories\s*[: ]\s*(\d[\d.,]*)\s*$/i);
     if (usCalories) values.push([usCalories[0], usCalories[1], 'kcal']);
     const bases = [
@@ -399,7 +434,7 @@ function readEnergyValues(text) {
       return match ? [[key, Number(match[1])]] : [];
     }));
     for (const [, digits, rawUnit] of values) {
-      const quantity = Number(digits.replace(/,(?=\d{3}(?:[.,]|$))/g, '').replace(',', '.'));
+      const quantity = labelNumber(digits);
       if (!Number.isFinite(quantity)) continue;
       const unit = rawUnit.toLowerCase() === 'kj' ? 'kJ' : 'kcal';
       matches.push({
@@ -464,7 +499,7 @@ function updateEnergyChoices() {
   labelEnergy.parentElement.hidden = choices.length === 0;
   byId('photo-status').textContent = choices.length
     ? 'Check the energy value and whether it is per serving or per 100 g/mL.'
-    : 'If the scan misread the energy row, correct the number and unit below (for example, 418 kJ).';
+    : 'Could not confirm the label energy. Enter the printed value below (for example, 119 kcal), or take a closer photo of the nutrition panel.';
   chooseEnergy();
 }
 
@@ -494,12 +529,92 @@ function resetScan() {
   labelAIStatus.textContent = '';
   labelAIForm.querySelector('button').disabled = false;
   byId('scan-result').hidden = true;
-  scanButton.disabled = !labelImage.files.length;
+  scanButton.disabled = !selectedLabelImage;
   byId('photo-status').textContent = '';
 }
 
+function labelCanvas(source, rectangle, scale, invert) {
+  const { x, y, width, height } = rectangle;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(source, x, y, width, height, 0, 0, canvas.width, canvas.height);
+  if (invert === false) return canvas;
+  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  let brightness = 0;
+  for (let index = 0; index < pixels.data.length; index += 4) {
+    const grey = Math.round(.299 * pixels.data[index] + .587 * pixels.data[index + 1] + .114 * pixels.data[index + 2]);
+    pixels.data[index] = grey;
+    brightness += grey;
+  }
+  const dark = invert ?? brightness * 4 / pixels.data.length < 128;
+  for (let index = 0; index < pixels.data.length; index += 4) {
+    const grey = pixels.data[index];
+    pixels.data[index] = pixels.data[index + 1] = pixels.data[index + 2] = dark ? 255 - grey : grey;
+  }
+  ctx.putImageData(pixels, 0, 0);
+  return canvas;
+}
+
+function nutritionPanel(blocks, image) {
+  const lines = (blocks ?? []).flatMap(block => block.paragraphs.flatMap(paragraph => paragraph.lines));
+  const heading = lines.find(line => /nutrition\s+(?:info|facts)/i.test(line.text));
+  if (!heading) return;
+  const box = heading.bbox;
+  const headingWidth = box.x1 - box.x0;
+  const columns = lines.find(line => line.bbox.y0 >= box.y0 && line.bbox.y0 < box.y0 + headingWidth * .6 &&
+    line.bbox.x0 >= box.x0 && [...line.text.matchAll(/\bper\s*(?:serving|serve|100\s*(?:g|ml))\b/gi)].length === 2);
+  const x = Math.max(0, box.x0 - headingWidth * .045);
+  const y = Math.max(0, box.y0 - headingWidth * .01);
+  const right = Math.min(image.width, columns ? columns.bbox.x1 + headingWidth * .043 : box.x1 + headingWidth * .18);
+  const width = right - x;
+  const height = Math.min(image.height - y, width * 1.1);
+  if (width < 40 || height < 40) return;
+  return {
+    canvas: labelCanvas(image, { x, y, width, height }, Math.min(2, 1500 / Math.max(width, height)), undefined),
+    columns: columns?.text.trim(),
+  };
+}
+
+async function recogniseLabel(worker, file, active) {
+  const image = await createImageBitmap(file);
+  try {
+    const rect = { x: 0, y: 0, width: image.width, height: image.height };
+    const scale = Math.min(1, 1800 / Math.max(image.width, image.height));
+    const original = labelCanvas(image, rect, scale, false);
+    let fallback = '';
+    for (const invert of [false, true]) {
+      if (!active()) return '';
+      const input = invert ? labelCanvas(original, { ...rect, width: original.width, height: original.height }, 1, true) : original;
+      await worker.setParameters({ tessedit_pageseg_mode: Tesseract.PSM.SPARSE_TEXT });
+      const { data } = await worker.recognize(input, {}, { text: true, blocks: true });
+      if (!active()) return '';
+      if (readTableEnergy(data.text.split(/\r?\n/)).length) return data.text;
+      if (!fallback && readEnergyValues(data.text).length) fallback = data.text;
+      const panel = nutritionPanel(data.blocks, original);
+      if (!panel) continue;
+      await worker.setParameters({ tessedit_pageseg_mode: Tesseract.PSM.SINGLE_BLOCK });
+      const { data: focused } = await worker.recognize(panel.canvas);
+      if (!active()) return '';
+      if (readTableEnergy(focused.text.split(/\r?\n/)).length) return focused.text;
+      if (panel.columns) {
+        const energyStart = focused.text.search(/^\s*energy\b/im);
+        if (energyStart >= 0) {
+          const withColumns = panel.columns + '\n' + focused.text.slice(energyStart);
+          if (readTableEnergy(withColumns.split(/\r?\n/)).length) return withColumns;
+        }
+      }
+      if (readEnergyValues(focused.text).length && !fallback) fallback = focused.text;
+    }
+    return fallback;
+  } finally {
+    image.close();
+  }
+}
+
 async function scanLabel() {
-  const image = labelImage.files[0];
+  const image = selectedLabelImage;
   if (!image) return;
   const status = byId('photo-status');
   if (image.size > 15 * 1024 * 1024) {
@@ -526,9 +641,12 @@ async function scanLabel() {
     });
     if (!active()) return;
     status.textContent = 'Reading the nutrition label…';
-    const { data: { text } } = await worker.recognize(image);
+    const text = await recogniseLabel(worker, image, active);
     if (!active()) return;
-    byId('label-text').value = text.trim();
+    const table = readTableEnergy(text.split(/\r?\n/));
+    byId('label-text').value = table.length
+      ? table.map(choice => choice.label + ' ' + labelBases[choice.basis]).join('\n')
+      : text.trim();
     byId('scan-result').hidden = false;
     updateEnergyChoices();
   } catch {
@@ -550,7 +668,7 @@ async function scanLabel() {
 
 async function revealLabelAI(image) {
   const features = await optionalFeatures();
-  if (photoDialog.open && labelImage.files[0] === image) labelAIOptions.hidden = !features.labelAI;
+  if (photoDialog.open && selectedLabelImage === image) labelAIOptions.hidden = !features.labelAI;
 }
 
 function aiLabelText(columns) {
@@ -563,7 +681,7 @@ function aiLabelText(columns) {
 
 labelAIForm.addEventListener('submit', async event => {
   event.preventDefault();
-  const image = labelImage.files[0];
+  const image = selectedLabelImage;
   if (!image || aiLabelRequest) return;
   if (image.size > 5 * 1024 * 1024 || !['image/jpeg', 'image/png', 'image/webp'].includes(image.type)) {
     labelAIStatus.textContent = 'Choose a JPEG, PNG or WebP photo smaller than 5 MB.';
@@ -611,6 +729,9 @@ function openPhotoTool(fromDialog, labelOnly = false) {
   byId('nutrition-label-subheading').hidden = labelOnly;
   byId('meal-photo-tools').hidden = labelOnly;
   labelImage.value = '';
+  labelCamera.value = '';
+  selectedLabelImage = undefined;
+  byId('label-file-name').textContent = '';
   labelForm.reset();
   byId('label-amount-name').textContent = 'Amount eaten';
   resetScan();
@@ -626,10 +747,19 @@ photoDialog.addEventListener('close', () => {
   }
 });
 byId('open-photo').addEventListener('click', () => openPhotoTool(foodDialog));
-labelImage.addEventListener('change', () => {
-  resetScan();
-  scanLabel();
-});
+byId('take-label-photo').addEventListener('click', () => labelCamera.click());
+byId('choose-label-photo').addEventListener('click', () => labelImage.click());
+for (const input of [labelCamera, labelImage]) {
+  input.addEventListener('change', () => {
+    const file = input.files[0];
+    if (!file) return;
+    selectedLabelImage = file;
+    input.value = '';
+    byId('label-file-name').textContent = file.name;
+    resetScan();
+    scanLabel();
+  });
+}
 byId('label-text').addEventListener('input', updateEnergyChoices);
 scanButton.addEventListener('click', scanLabel);
 labelEnergy.addEventListener('change', chooseEnergy);
