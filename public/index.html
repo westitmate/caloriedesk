@@ -278,7 +278,12 @@
     <label>Recipe name<input id="recipe-name" maxlength="100" placeholder="e.g. Homemade chicken curry"></label>
     <button type="button" class="secondary" id="save-recipe" disabled>Save recipe</button>
     <p id="recipe-status" class="small" role="status"></p>
-    <p class="small">Food data from <a href="https://fdc.nal.usda.gov/download-datasets/" target="_blank" rel="noopener">USDA FoodData Central, SR Legacy</a> and <a href="https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/data-files" target="_blank" rel="noopener">Food Standards Australia New Zealand (AFCD Release 3)</a>. Match the food and preparation to your portion.</p>
+    <details class="small">
+      <summary>Food data sources</summary>
+      <p>Australian food data adapted from the <a href="https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/data-files" target="_blank" rel="noopener">Australian Food Composition Database, Release 3</a>. © Food Standards Australia New Zealand. Values are based on Australian foods and may vary by brand, batch and preparation.</p>
+      <p><a href="https://www.foodstandards.gov.au/science-data/monitoringnutrients/afcd/datauserlicenceagreement" target="_blank" rel="noopener">AFCD data licence</a> · <a href="afcd-foods.json" download>Australian data and notices</a></p>
+      <p>Other food data comes from <a href="https://fdc.nal.usda.gov/download-datasets/" target="_blank" rel="noopener">USDA FoodData Central, SR Legacy</a>.</p>
+    </details>
   </div>
 </dialog>
 <dialog id="photo-dialog" aria-labelledby="photo-title">

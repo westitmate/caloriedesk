@@ -45,26 +45,41 @@ function searchWords(value) {
     .replace(/[^a-z0-9 ]/g, ' ').trim().split(/\s+/).filter(Boolean);
 }
 
-// FSANZ AFCD Release 3, nutrient profiles per 100 mL. F009796 covers all three milk coffees.
-const cafeCoffeeRows = [
-  ...['Flat white', 'Latte', 'Cappuccino'].map(name =>
-    ['F009796', name + ' coffee, full cream milk, no added sugar', 200, 2.9, 3.5, 2.6]),
-  ['F003065', 'Long black coffee', 8, 0.3, 0, 0.1],
-  ['F003041', 'Espresso coffee (short black)', 40, 1.7, 0, 0.3],
-  ['F003017', 'Instant black coffee', 8, 0.2, 0.2, 0],
-  ['F003018', 'Decaf instant black coffee', 8, 0.2, 0.2, 0],
-];
+const afcdCoffeeNames = {
+  F009796: ['Flat white', 'Latte', 'Cappuccino'].map(name => name + ' coffee, full cream milk, no added sugar'),
+  F003065: ['Long black coffee'],
+  F003041: ['Espresso coffee (short black)'],
+  F003017: ['Instant black coffee'],
+  F003018: ['Decaf instant black coffee'],
+};
+
+async function readCatalogue(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw Error('Food catalogue unavailable');
+  return response.json();
+}
+
+function afcdNutrition([kilojoules, protein, carbs, fat], unit) {
+  return { kcal: kilojoules / 4.184, protein, carbs, fat, unit };
+}
 
 function loadCatalogue() {
-  catalogue ??= fetch('./foods.json').then(response => {
-    if (!response.ok) throw Error('Food catalogue unavailable');
-    return response.json();
-  }).then(rows => [
-    ...rows.map(([id, name, kcal, protein, carbs, fat]) => ({ id, name, kcal, protein, carbs, fat, unit: 'g' })),
-    ...cafeCoffeeRows.map(([id, name, kilojoules, protein, carbs, fat]) =>
-      ({ id, name, kcal: kilojoules / 4.184, protein, carbs, fat, unit: 'mL' })),
-  ].map(food => ({ ...food, words: searchWords(food.name) })))
-    .catch(error => {
+  catalogue ??= Promise.allSettled([readCatalogue('./foods.json'), readCatalogue('./afcd-foods.json')])
+    .then(([usda, afcd]) => {
+      if (usda.status === 'rejected' || afcd.status === 'rejected') catalogue = undefined;
+      const foods = [
+        ...(usda.value ?? []).map(([id, name, kcal, protein, carbs, fat]) =>
+          ({ id, name, kcal, protein, carbs, fat, unit: 'g' })),
+        ...(afcd.value?.foods ?? []).flatMap(([id, name, mass, volume]) =>
+          (afcdCoffeeNames[id] ?? [name]).map(displayName => ({
+            id, name: displayName, ...afcdNutrition(mass, 'g'),
+            volume: volume ? afcdNutrition(volume, 'mL') : undefined,
+            australian: true,
+          }))),
+      ];
+      if (!foods.length) throw Error('Food catalogue unavailable');
+      return foods.map(food => ({ ...food, words: searchWords(food.name) }));
+    }).catch(error => {
       catalogue = undefined;
       throw error;
     });
@@ -113,23 +128,26 @@ async function showIngredientResults() {
     const foods = await loadCatalogue();
     if (query !== ingredientSearch.value || !ingredientDialog.open) return;
     const matches = foods.filter(food => terms.every(term => food.words.some(word => word.startsWith(term))));
-    const rank = food => food.words.length - terms.filter(term => food.words.includes(term)).length * 5;
+    const rank = food => food.words.length - terms.filter(term => food.words.includes(term)).length * 5
+      - (food.australian ? 2 : 0) - (unit === 'mL' && food.volume ? 5 : 0);
     matches.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
     status.textContent = matches.length ? '' : 'No matches. Try a simpler food name or scan the package barcode.';
-    results.replaceChildren(...matches.slice(0, 12).map(food => {
+    results.replaceChildren(...matches.slice(0, 12).map(match => {
+      const food = match.volume && unit !== 'g' ? { ...match, ...match.volume } : match;
       const result = button(food.name, () => {
         selectedIngredient = food;
         byId('ingredient-choice').textContent = food.name;
         results.replaceChildren();
         status.textContent = '';
         ingredientForm.reset();
-        byId('ingredient-amount-label').textContent = food.unit === 'mL' ? 'Drink volume (mL)' : 'Ingredient weight (g)';
+        byId('ingredient-amount-label').textContent = food.unit === 'mL' ? 'Volume (mL)' : 'Ingredient weight (g)';
         ingredientAmount.value = unit === food.unit ? amount : '';
         ingredientForm.hidden = false;
         renderFoodPortion();
         (selectedFoodPortion() ? byId('use-ingredient') : ingredientAmount).focus();
       });
-      result.append(element('span', number.format(Math.round(food.kcal)) + ' kcal per 100 ' + food.unit, 'search-result-energy'));
+      const source = food.australian ? ' · Australian data' : '';
+      result.append(element('span', number.format(Math.round(food.kcal)) + ' kcal per 100 ' + food.unit + source, 'search-result-energy'));
       return result;
     }));
   } catch {

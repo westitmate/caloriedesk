@@ -72,10 +72,21 @@ cd android
 
 Install `android/app/build/outputs/apk/debug/app-debug.apk` on an Android test phone. Under **Diary → Daily activity → Health Connect**, choose **Connect** and allow access to steps and active calories. Availability depends on the device, permissions and which data its fitness apps share. Health totals stay on the phone and are shown separately from manually logged exercise.
 
-Under **Log food → Find calories**, type a name or tap the microphone when voice input is available. A search such as `150 g cooked white rice` also fills the weight after you choose a match. Review the portion before using it in the diary. Search uses the bundled USDA catalogue. Android voice input uses the device's speech recognition service.
+Under **Log food → Find calories**, type a name or tap the microphone when voice input is available. A search such as `150 g cooked white rice` also fills the weight after you choose a match. Review the portion before using it in the diary. Search uses the bundled Australian Food Composition Database and USDA catalogue. Android voice input uses the device's speech recognition service.
 
 To install the voice preview alongside an existing APK signed with a different key, build with `./gradlew assembleDebug -PvoicePreview`. The preview has a separate package ID and diary.
 
 The native app has its own diary storage. To move entries over, download a JSON backup from the web app's **Data** tab and import it in the Android app.
 
 Food catalogue source: [USDA FoodData Central, SR Legacy](https://fdc.nal.usda.gov/download-datasets/). Browser OCR components and their licenses are included in `public/ocr/`.
+
+
+## Updating the Australian food catalogue
+
+The bundled Australian data is adapted from Food Standards Australia New Zealand's AFCD Release 3 under the [FSANZ Data User Licence Agreement](https://www.foodstandards.gov.au/science-data/monitoringnutrients/afcd/datauserlicenceagreement). The data file includes the attribution, licence link and limitations.
+
+To regenerate the app's food lookup data, download the [Release 3 nutrient profiles workbook](https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/data-files), install `openpyxl` in your Python environment, and run:
+
+```sh
+python3 scripts/import-afcd.py /path/to/afcd-nutrients.xlsx public/afcd-foods.json
+```
