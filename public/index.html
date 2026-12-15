@@ -260,7 +260,7 @@
     <div id="ingredient-results" class="search-results"></div>
     <form id="ingredient-form" hidden>
       <p id="ingredient-choice"></p>
-      <label>Ingredient weight (g)<input name="grams" type="number" inputmode="decimal" min="0.1" max="20000" step="0.1" required></label>
+      <label><span id="ingredient-amount-label">Ingredient weight (g)</span><input name="amount" type="number" inputmode="decimal" min="0.1" max="20000" step="0.1" required></label>
       <output id="ingredient-calories" class="small" aria-live="polite"></output>
       <div class="compact-actions">
         <button type="button" class="primary" id="use-ingredient" disabled>Use in diary</button>
@@ -278,7 +278,7 @@
     <label>Recipe name<input id="recipe-name" maxlength="100" placeholder="e.g. Homemade chicken curry"></label>
     <button type="button" class="secondary" id="save-recipe" disabled>Save recipe</button>
     <p id="recipe-status" class="small" role="status"></p>
-    <p class="small">Food data from <a href="https://fdc.nal.usda.gov/download-datasets/" target="_blank" rel="noopener">USDA FoodData Central, SR Legacy</a>. Match the food and preparation, such as raw or cooked, to what you weighed.</p>
+    <p class="small">Food data from <a href="https://fdc.nal.usda.gov/download-datasets/" target="_blank" rel="noopener">USDA FoodData Central, SR Legacy</a> and <a href="https://www.foodstandards.gov.au/science-data/food-nutrient-databases/afcd/data-files" target="_blank" rel="noopener">Food Standards Australia New Zealand (AFCD Release 3)</a>. Match the food and preparation to your portion.</p>
   </div>
 </dialog>
 <dialog id="photo-dialog" aria-labelledby="photo-title">

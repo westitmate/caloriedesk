@@ -4,7 +4,7 @@ const ingredientDialog = byId('ingredient-dialog');
 const photoDialog = byId('photo-dialog');
 const ingredientSearch = byId('ingredient-search');
 const ingredientForm = byId('ingredient-form');
-const ingredientWeight = ingredientForm.elements.grams;
+const ingredientAmount = ingredientForm.elements.amount;
 const ingredientStatus = byId('ingredient-status');
 const speakFood = byId('speak-food');
 const labelImage = byId('label-image');
@@ -45,11 +45,25 @@ function searchWords(value) {
     .replace(/[^a-z0-9 ]/g, ' ').trim().split(/\s+/).filter(Boolean);
 }
 
+// FSANZ AFCD Release 3, nutrient profiles per 100 mL. F009796 covers all three milk coffees.
+const cafeCoffeeRows = [
+  ...['Flat white', 'Latte', 'Cappuccino'].map(name =>
+    ['F009796', name + ' coffee, full cream milk, no added sugar', 200, 2.9, 3.5, 2.6]),
+  ['F003065', 'Long black coffee', 8, 0.3, 0, 0.1],
+  ['F003041', 'Espresso coffee (short black)', 40, 1.7, 0, 0.3],
+  ['F003017', 'Instant black coffee', 8, 0.2, 0.2, 0],
+  ['F003018', 'Decaf instant black coffee', 8, 0.2, 0.2, 0],
+];
+
 function loadCatalogue() {
   catalogue ??= fetch('./foods.json').then(response => {
     if (!response.ok) throw Error('Food catalogue unavailable');
     return response.json();
-  }).then(rows => rows.map(([id, name, kcal, protein, carbs, fat]) => ({ id, name, kcal, protein, carbs, fat, words: searchWords(name) })))
+  }).then(rows => [
+    ...rows.map(([id, name, kcal, protein, carbs, fat]) => ({ id, name, kcal, protein, carbs, fat, unit: 'g' })),
+    ...cafeCoffeeRows.map(([id, name, kilojoules, protein, carbs, fat]) =>
+      ({ id, name, kcal: kilojoules / 4.184, protein, carbs, fat, unit: 'mL' })),
+  ].map(food => ({ ...food, words: searchWords(food.name) })))
     .catch(error => {
       catalogue = undefined;
       throw error;
@@ -59,15 +73,17 @@ function loadCatalogue() {
 
 function foodLookupQuery(query) {
   const text = query.trim().replace(/^(?:how many calories (?:are )?in|calories (?:for|in|of))\s+/i, '');
-  const portion = /^(\d+(?:[.,]\d+)?)\s*(?:grams?|g)\b\s*(?:of\s+)?|[\s,]+(\d+(?:[.,]\d+)?)\s*(?:grams?|g)\b[.?!]*$/i.exec(text);
-  if (!portion) return { terms: searchWords(text), weight: '' };
+  const portion = /^(\d+(?:[.,]\d+)?)\s*(grams?|g|millilit(?:res?|ers?)|ml)\b\s*(?:of\s+)?|[\s,]+(\d+(?:[.,]\d+)?)\s*(grams?|g|millilit(?:res?|ers?)|ml)\b[.?!]*$/i.exec(text);
+  if (!portion) return { terms: searchWords(text) };
   const name = text.slice(0, portion.index) + text.slice(portion.index + portion[0].length);
-  return { terms: searchWords(name), weight: Number((portion[1] ?? portion[2]).replace(',', '.')) };
+  const amount = Number((portion[1] ?? portion[3]).replace(',', '.'));
+  const unit = /^g/i.test(portion[2] ?? portion[4]) ? 'g' : 'mL';
+  return { terms: searchWords(name), amount, unit };
 }
 
 function selectedFoodPortion() {
-  if (!selectedIngredient || !ingredientWeight.validity.valid) return;
-  const portion = portionOf({ calories: selectedIngredient.kcal, macros: selectedIngredient }, ingredientWeight.valueAsNumber / 100);
+  if (!selectedIngredient || !ingredientAmount.validity.valid) return;
+  const portion = portionOf({ calories: selectedIngredient.kcal, macros: selectedIngredient }, ingredientAmount.valueAsNumber / 100);
   if (validPortion(portion)) return portion;
 }
 
@@ -77,12 +93,12 @@ function renderFoodPortion() {
   byId('add-ingredient').disabled = !portion;
   byId('ingredient-calories').textContent = portion
     ? number.format(portion.calories) + ' kcal for this portion'
-    : ingredientWeight.validity.valid ? 'This portion exceeds the diary limit.' : '';
+    : ingredientAmount.validity.valid ? 'This portion exceeds the diary limit.' : '';
 }
 
 async function showIngredientResults() {
   const query = ingredientSearch.value;
-  const { terms, weight } = foodLookupQuery(query);
+  const { terms, amount, unit } = foodLookupQuery(query);
   const status = ingredientStatus;
   const results = byId('ingredient-results');
   results.replaceChildren();
@@ -107,12 +123,13 @@ async function showIngredientResults() {
         results.replaceChildren();
         status.textContent = '';
         ingredientForm.reset();
-        ingredientWeight.value = weight;
+        byId('ingredient-amount-label').textContent = food.unit === 'mL' ? 'Drink volume (mL)' : 'Ingredient weight (g)';
+        ingredientAmount.value = unit === food.unit ? amount : '';
         ingredientForm.hidden = false;
         renderFoodPortion();
-        (selectedFoodPortion() ? byId('use-ingredient') : ingredientWeight).focus();
+        (selectedFoodPortion() ? byId('use-ingredient') : ingredientAmount).focus();
       });
-      result.append(element('span', number.format(food.kcal) + ' kcal per 100 g', 'search-result-energy'));
+      result.append(element('span', number.format(Math.round(food.kcal)) + ' kcal per 100 ' + food.unit, 'search-result-energy'));
       return result;
     }));
   } catch {
@@ -127,7 +144,7 @@ function renderRecipe() {
     const row = element('li', '', 'entry');
     row.append(
       element('span', item.name, 'entry-name'),
-      element('span', number.format(item.grams) + ' g'),
+      element('span', number.format(item.amount) + ' ' + item.unit),
       button('Remove', () => {
         recipe.splice(index, 1);
         renderRecipe();
@@ -140,7 +157,7 @@ function renderRecipe() {
 }
 
 function recipeNutrition(servings) {
-  const sum = key => recipe.reduce((total, item) => total + item.grams * item[key] / 100, 0);
+  const sum = key => recipe.reduce((total, item) => total + item.amount * item[key] / 100, 0);
   return {
     calories: sum('kcal') / servings,
     macros: Object.fromEntries(macroKeys.flatMap(key => recipe.every(item => Number.isFinite(item[key]))
@@ -199,7 +216,7 @@ function openIngredientLookup() {
 byId('open-ingredients').addEventListener('click', openIngredientLookup);
 byId('lookup-food-name').addEventListener('click', openIngredientLookup);
 ingredientSearch.addEventListener('input', showIngredientResults);
-ingredientWeight.addEventListener('input', renderFoodPortion);
+ingredientAmount.addEventListener('input', renderFoodPortion);
 byId('use-ingredient').addEventListener('click', () => {
   const portion = selectedFoodPortion();
   if (portion) setFoodCalories(ingredientDialog, portion.calories, selectedIngredient.name, portion.macros, true);
@@ -247,7 +264,7 @@ ingredientDialog.addEventListener('close', () => {
 ingredientForm.addEventListener('submit', event => {
   event.preventDefault();
   if (!selectedFoodPortion()) return;
-  recipe.push({ ...selectedIngredient, grams: ingredientWeight.valueAsNumber });
+  recipe.push({ ...selectedIngredient, amount: ingredientAmount.valueAsNumber });
   ingredientSearch.value = '';
   showIngredientResults();
   renderRecipe();
