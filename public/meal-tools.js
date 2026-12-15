@@ -88,8 +88,18 @@ function describedPlateRow(phrase, foods) {
     .map(food => withCatalogueUnit(food, unit)).filter(food => !unit || food.unit === unit).slice(0, 8);
   node.append(element('strong', phrase));
   if (!options.length) {
-    node.append(element('p', 'No match. Try another name or remove this item from the description.', 'small'));
-    return { node, portion: () => undefined };
+    const calories = amountField('', 'Calories for ' + phrase);
+    calories.input.min = '0';
+    calories.input.max = '20000';
+    calories.input.step = '1';
+    const summary = element('p', '', 'small');
+    node.append(element('p', 'No catalogue match. Enter calories for this portion.', 'small'), calories.field, summary);
+    return plateAmountSummary({
+      node,
+      portion() {
+        if (calories.input.validity.valid) return { food: phrase.slice(0, 100), calories: calories.input.valueAsNumber, macros: {} };
+      },
+    }, summary);
   }
 
   const picker = element('select');
@@ -137,8 +147,14 @@ async function findDescribedFoods() {
   try {
     const foods = await loadCatalogue();
     if (request !== plateRequest || !plateDialog.open) return;
-    showPlateRows(phrases.map(phrase => describedPlateRow(phrase, foods)));
-    plateStatus.textContent = 'Choose the matching food and confirm the amount for each item.';
+    const recipes = records('savedFoods').filter(item => item.batch).map(item => {
+      const factor = 100 / item.batch.grams;
+      const macros = Object.fromEntries(macroKeys.filter(key => Number.isFinite(item.batch.macros?.[key]))
+        .map(key => [key, item.batch.macros[key] * factor]));
+      return { name: item.food, words: searchWords(item.food), kcal: item.batch.calories * factor, unit: 'g', ...macros };
+    });
+    showPlateRows(phrases.map(phrase => describedPlateRow(phrase, [...recipes, ...foods])));
+    plateStatus.textContent = 'Review each matching food and portion before logging.';
   } catch {
     if (request === plateRequest && plateDialog.open) plateStatus.textContent = 'Food search could not load. Try again.';
   }
