@@ -34,7 +34,7 @@ function reply(data, status = 200) {
   return Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
 }
 
-async function matchesAccessCode(provided, expected) {
+export async function matchesAccessCode(provided, expected) {
   if (!provided || provided.length > 256) return false;
   const encode = new TextEncoder();
   const hashes = await Promise.all([provided, expected].map(value => crypto.subtle.digest('SHA-256', encode.encode(value))));

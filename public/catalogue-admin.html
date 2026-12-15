@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en-AU">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Food catalogue admin · Calorie Desk</title>
+<link rel="stylesheet" href="style.css">
+<script src="catalogue-admin.js" defer></script>
+<main class="shell">
+  <div class="page-heading"><h1>Food catalogue admin</h1></div>
+  <div class="card">
+    <form id="catalogue-admin-form">
+      <label>Admin key<input name="key" type="password" required maxlength="256" autocomplete="off"></label>
+      <label>Food name<input name="name" required maxlength="100" placeholder="e.g. Dhal curry, prepared"></label>
+      <div class="form-grid">
+        <label>Nutrition basis<select name="unit"><option value="g">Per 100 g</option><option value="mL">Per 100 mL</option></select></label>
+        <label>Energy unit<select name="energyUnit"><option>kcal</option><option>kJ</option></select></label>
+      </div>
+      <label>Energy<input name="energy" type="number" min="0" step="any" inputmode="decimal" required></label>
+      <div class="metric-grid">
+        <label>Protein (g)<input name="protein" type="number" min="0" step="any" inputmode="decimal"></label>
+        <label>Carbs (g)<input name="carbs" type="number" min="0" step="any" inputmode="decimal"></label>
+        <label>Fat (g)<input name="fat" type="number" min="0" step="any" inputmode="decimal"></label>
+      </div>
+      <label>Nutrition source link<input name="source" type="url" maxlength="1000" placeholder="Optional"></label>
+      <button type="submit" class="primary">Add to shared catalogue</button>
+    </form>
+    <p id="catalogue-admin-status" role="status"></p>
+  </div>
+</main>
+</html>

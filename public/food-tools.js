@@ -63,10 +63,58 @@ function afcdNutrition([kilojoules, protein, carbs, fat], unit) {
   return { kcal: kilojoules / 4.184, protein, carbs, fat, unit };
 }
 
+function publicFoodEntries(rows) {
+  if (!Array.isArray(rows)) return [];
+  return rows.filter(food => typeof food?.name === 'string' && Number.isFinite(food.kcal) &&
+    (food.unit === 'g' || food.unit === 'mL')).map(food => ({
+    ...food,
+    protein: food.protein ?? undefined,
+    carbs: food.carbs ?? undefined,
+    fat: food.fat ?? undefined,
+    source: typeof food.source === 'string' && food.source.startsWith('https://') ? food.source : undefined,
+    words: searchWords(food.name),
+  }));
+}
+
+const sharedFoodsKey = 'caloriedesk-shared-foods';
+let sharedFoods = [];
+let sharedFoodsSnapshot;
+try {
+  sharedFoodsSnapshot = localStorage.getItem(sharedFoodsKey);
+  sharedFoods = publicFoodEntries(JSON.parse(sharedFoodsSnapshot));
+} catch {
+  // Lookup can start with the bundled catalogues.
+}
+
+let sharedFoodsRequest;
+function refreshSharedFoods() {
+  sharedFoodsRequest ??= fetch(apiUrl('/api/catalogue')).then(response => {
+    if (response.ok) return response.json();
+  }).then(result => {
+    if (!result?.configured || !Array.isArray(result.foods)) return;
+    const snapshot = JSON.stringify(result.foods);
+    if (snapshot === sharedFoodsSnapshot) return;
+    sharedFoodsSnapshot = snapshot;
+    sharedFoods = publicFoodEntries(result.foods);
+    try {
+      localStorage.setItem(sharedFoodsKey, snapshot);
+    } catch {
+      // Lookup can use the fresh copy even when offline storage is unavailable.
+    }
+    if (ingredientDialog.open && ingredientForm.hidden && ingredientSearch.value.trim() &&
+        !byId('ingredient-results').contains(document.activeElement)) showIngredientResults();
+  }).catch(() => {
+    // Shared additions use their last downloaded copy during a connection issue.
+  }).finally(() => {
+    sharedFoodsRequest = undefined;
+  });
+}
+
 function loadCatalogue() {
-  catalogue ??= Promise.allSettled([readCatalogue('./foods.json'), readCatalogue('./afcd-foods.json')])
-    .then(([usda, afcd]) => {
-      if (usda.status === 'rejected' || afcd.status === 'rejected') catalogue = undefined;
+  catalogue ??= Promise.allSettled([
+    readCatalogue('./foods.json'), readCatalogue('./afcd-foods.json'), readCatalogue('./app-foods.json'),
+  ]).then(([usda, afcd, additions]) => {
+      if ([usda, afcd, additions].some(result => result.status === 'rejected')) catalogue = undefined;
       const foods = [
         ...(usda.value ?? []).map(([id, name, kcal, protein, carbs, fat]) =>
           ({ id, name, kcal, protein, carbs, fat, unit: 'g' })),
@@ -77,8 +125,9 @@ function loadCatalogue() {
             australian: true,
           }))),
       ];
-      if (!foods.length) throw Error('Food catalogue unavailable');
-      return foods.map(food => ({ ...food, words: searchWords(food.name) }));
+      const appFoods = publicFoodEntries(additions.value);
+      if (!foods.length && !appFoods.length) throw Error('Food catalogue unavailable');
+      return [...foods.map(food => ({ ...food, words: searchWords(food.name) })), ...appFoods];
     }).catch(error => {
       catalogue = undefined;
       throw error;
@@ -127,7 +176,7 @@ async function showIngredientResults() {
   try {
     const foods = await loadCatalogue();
     if (query !== ingredientSearch.value || !ingredientDialog.open) return;
-    const matches = foods.filter(food => terms.every(term => food.words.some(word => word.startsWith(term))));
+    const matches = [...foods, ...sharedFoods].filter(food => terms.every(term => food.words.some(word => word.startsWith(term))));
     const phrase = terms.join(' ');
     const rank = food => food.words.length - terms.filter(term => food.words.includes(term)).length * 5
       - (food.words.slice(0, terms.length).join(' ') === phrase ? 8 : 0)
@@ -139,6 +188,9 @@ async function showIngredientResults() {
       const result = button(food.name, () => {
         selectedIngredient = food;
         byId('ingredient-choice').textContent = food.name;
+        const sourceLink = byId('ingredient-source');
+        sourceLink.hidden = !food.source;
+        if (food.source) sourceLink.href = food.source;
         results.replaceChildren();
         status.textContent = '';
         ingredientForm.reset();
@@ -148,7 +200,7 @@ async function showIngredientResults() {
         renderFoodPortion();
         (selectedFoodPortion() ? byId('use-ingredient') : ingredientAmount).focus();
       });
-      const source = food.australian ? ' · Australian data' : '';
+      const source = food.australian ? ' · Australian data' : food.source ? ' · Nutrition source' : '';
       result.append(element('span', number.format(Math.round(food.kcal)) + ' kcal per 100 ' + food.unit + source, 'search-result-energy'));
       return result;
     }));
@@ -229,6 +281,7 @@ function openIngredientLookup() {
   byId('servings-eaten').value = 1;
   ingredientDialog.showModal();
   showIngredientResults();
+  refreshSharedFoods();
   renderRecipe();
   ingredientSearch.focus();
 }

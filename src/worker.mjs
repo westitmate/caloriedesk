@@ -1,3 +1,4 @@
+import { addCatalogueFood, listCatalogueFoods } from './catalogue.mjs';
 import { hasFatSecret, lookupAustralianProduct } from './fatsecret.mjs';
 import { hasLabelAI, scanNutritionLabel } from './ai-label.mjs';
 
@@ -54,6 +55,8 @@ export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     if (!pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+    if (pathname === '/api/catalogue') return listCatalogueFoods(request, env);
+    if (pathname === '/api/admin/catalogue') return addCatalogueFood(request, env);
     if (pathname === '/api/label-ai') return scanNutritionLabel(request, env);
     if (request.method !== 'GET') return new Response(null, { status: 405, headers: { Allow: 'GET' } });
     if (pathname === '/api/features') {

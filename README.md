@@ -90,3 +90,11 @@ To regenerate the app's food lookup data, download the [Release 3 nutrient profi
 ```sh
 python3 scripts/import-afcd.py /path/to/afcd-nutrients.xlsx public/afcd-foods.json
 ```
+
+## Adding foods to the shared catalogue
+
+`public/app-foods.json` contains entries bundled with the app, including Riviana dry Arborio rice. Use a unique ID, a name including its preparation, a unit of `g` or `mL`, calories per 100 units, optional macros, and the nutrition source URL.
+
+For live additions, create a Cloudflare D1 database for the food catalogue. Add its D1 ID to the Worker's Wrangler configuration as a `d1_databases` binding named `CATALOGUE_DB`. Apply `migrations/0001_shared_foods.sql` with `wrangler d1 migrations apply CATALOGUE_DB --remote` and set a random secret of at least 32 characters using `wrangler secret put CATALOGUE_ADMIN_KEY`. Deploy the Worker with its binding. Keep the key private.
+
+Open `/catalogue-admin.html` on the deployed app and enter the admin key, a food name, the nutrition basis and its verified values. Add preparation or brand to names when it matters, such as dry rice or curry with coconut milk. The regular lookup loads shared additions in the background and keeps the most recent copy for offline use. User diary data stays in the app's local storage.
