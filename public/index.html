@@ -224,7 +224,11 @@
     <label>Meal<select name="meal" required></select></label>
     <div class="food-name-search">
       <label>Food or drink<input name="food" type="text" maxlength="100" placeholder="e.g. Green tea" required></label>
-      <button type="button" class="secondary" id="lookup-food-name">Look up</button>
+      <button type="button" class="icon" id="lookup-food-name" aria-label="Look up food or drink" title="Look up" aria-haspopup="dialog">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
+          <path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />
+        </svg>
+      </button>
     </div>
     <label>Calories for your portion (kcal)<input name="calories" type="number" min="0" max="20000" step="1" inputmode="numeric" required></label>
     <details id="food-macros" class="macro-fields">
