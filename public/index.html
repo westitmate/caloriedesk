@@ -8,6 +8,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<script src="theme.js"></script>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="icons.css">
 <script src="app.js" defer></script>
@@ -197,6 +198,16 @@
 </section>
 <section id="data" hidden>
   <div class="page-heading"><h1>Diary data</h1></div>
+  <div class="card">
+    <h2>Appearance</h2>
+    <label class="appearance-choice">Theme
+      <select id="app-theme">
+        <option value="system">System default</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </label>
+  </div>
   <div class="card">
     <h2>Backup and restore</h2>
     <p id="backup-description">Download a backup of your diary, goals, exercise, water, weight and saved foods. Import a backup to merge its records into this browser.</p>
