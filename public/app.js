@@ -201,6 +201,7 @@ function renderDiary() {
     add.classList.add('action-button');
     add.prepend(glyph('plus'));
     actions.append(add);
+    if (mealEntries.length) actions.append(button('Save as plate', () => saveMealAsPlate(meal, mealEntries), 'Save ' + meal + ' as plate'));
     const previous = state.entries.filter(entry => entry.date === stepDate(selectedDate, -1) && entry.meal === meal);
     if (!mealEntries.length && previous.length) {
       actions.append(button('Copy yesterday', () => copyMeal(previous), 'Copy ' + meal + ' from yesterday'));
@@ -219,6 +220,7 @@ function openFood(meal, entry = null, fromQuickLog = false) {
   openedFromQuickLog = fromQuickLog;
   foodForm.elements.food.setCustomValidity('');
   byId('food-tools').hidden = Boolean(entry);
+  byId('describe-meal').hidden = Boolean(entry);
   byId('favourite-label').hidden = Boolean(entry);
   editingId = entry?.id ?? null;
   byId('food-title').textContent = entry ? 'Edit food' : 'Log food';
@@ -357,7 +359,7 @@ byId('export-diary').addEventListener('click', () => {
 
 if (nativeApp) {
   byId('storage-note').textContent = 'Your records are saved on this device.';
-  byId('backup-description').textContent = 'Download a backup of your diary, goals, exercise, water, weight and saved foods. Import a backup to merge its records into this app.';
+  byId('backup-description').textContent = 'Download a backup of your diary, goals, exercise, water, weight, saved foods and plates. Import a backup to merge its records into this app.';
 }
 
 byId('import-diary').addEventListener('change', async event => {
@@ -396,7 +398,10 @@ for (const nav of document.querySelectorAll('[data-page]')) {
       else item.removeAttribute('aria-current');
     }
     if (nav.dataset.page === 'progress') renderProgress();
-    if (nav.dataset.page === 'foods') renderSavedFoods();
+    if (nav.dataset.page === 'foods') {
+      renderSavedFoods();
+      renderSavedPlates();
+    }
     if (changed) {
       const heading = byId(nav.dataset.page).querySelector('h1');
       heading.tabIndex = -1;

@@ -1,3 +1,11 @@
+@font-face {
+  font-family: "Inter";
+  src: url("fonts/inter-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   color-scheme: light;
   font: 16px/1.5 "Inter", "Segoe UI", system-ui, sans-serif;
@@ -162,8 +170,8 @@ h3 { font-size: 1.02rem; letter-spacing: -.02em; }
 .summary h2 { color: #e7eefb; font-size: 1rem; font-weight: 700; }
 .summary h2 .glyph { color: #a9c4fc; }
 .hero-value { display: flex; flex-wrap: wrap; align-items: baseline; gap: .18rem .63rem; margin-top: .35rem; }
-.hero-value strong { font-size: clamp(2.3rem, 7vw, 4rem); letter-spacing: -.065em; line-height: 1.04; overflow-wrap: anywhere; }
-.hero-value span { font-weight: 610; color: #e7eefb; }
+.hero-value strong { font-size: clamp(2.3rem, 7vw, 4rem); font-weight: 780; letter-spacing: -.065em; line-height: 1.04; overflow-wrap: anywhere; }
+.hero-value span { font-size: .95rem; font-weight: 565; color: #e7eefb; }
 .summary-stats {
   grid-area: stats; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .72rem;
   border-top: 1px solid #ffffff39; max-width: 29rem; padding-top: .8rem;
@@ -398,3 +406,6 @@ html:has(dialog[open]) { overflow: hidden; }
     grid-template-areas: "main" "stats";
   }
 }
+
+#plate-items { gap: .5rem; }
+#plate-items .card { display: grid; gap: .45rem; }

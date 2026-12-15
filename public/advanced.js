@@ -262,7 +262,7 @@ function validPortion(portion) {
 
 function withSavedFood(item) {
   const saved = records('savedFoods');
-  const signature = food => JSON.stringify([food.food.toLowerCase(), food.kind, food.calories, ...macroKeys.map(key => food.macros?.[key])]);
+  const signature = food => JSON.stringify([food.food.toLowerCase(), food.kind, food.calories, ...macroKeys.map(key => food.macros?.[key]), food.batch]);
   return saved.some(food => signature(food) === signature(item)) ? saved : [...saved, { ...item, id: crypto.randomUUID() }];
 }
 
@@ -275,6 +275,7 @@ function renderSavedFoods() {
     const nutrition = macroKeys.flatMap(key =>
       Number.isFinite(item.macros?.[key]) ? [macroNames[key] + ' ' + grams.format(item.macros[key]) + ' g'] : []);
     card.append(element('h2', item.food), element('p', [item.kind === 'recipe' ? 'Recipe' : 'Food',
+      ...(item.batch ? [grams.format(item.batch.grams) + ' g cooked batch'] : []),
       number.format(item.calories) + ' kcal per serving', ...nutrition].join(' · '), 'small'));
     const actions = element('div', '', 'compact-actions');
     actions.append(button('Log serving', () => openSavedFood(item), 'Log serving of ' + item.food),
@@ -292,6 +293,8 @@ function openSavedFood(item) {
   selectedSavedFood = item;
   savedForm.reset();
   savedForm.elements.servings.setCustomValidity('');
+  byId('saved-measure').hidden = !item.batch;
+  setSavedMeasure();
   savedForm.elements.date.value = selectedDate;
   byId('saved-title').textContent = item.food;
   byId('saved-nutrition').textContent = number.format(item.calories) + ' kcal per saved serving';
@@ -299,15 +302,33 @@ function openSavedFood(item) {
   savedDialog.showModal();
 }
 
+function setSavedMeasure() {
+  const byWeight = savedForm.elements.measure.value === 'grams' && Boolean(selectedSavedFood.batch);
+  const input = savedForm.elements.servings;
+  byId('saved-amount-label').textContent = byWeight ? 'Portion eaten (g)' : 'Servings';
+  input.max = byWeight ? selectedSavedFood.batch.grams : 1000;
+  input.step = byWeight ? 'any' : '0.01';
+  input.value = byWeight ? '' : '1';
+  showSavedPortion();
+}
+
+function savedFoodPortion() {
+  const { servings, measure } = savedForm.elements;
+  const batch = measure.value === 'grams' && selectedSavedFood.batch;
+  return batch ? portionOf(batch, servings.valueAsNumber / batch.grams)
+    : portionOf(selectedSavedFood, servings.valueAsNumber);
+}
+
 function showSavedPortion() {
   const { servings } = savedForm.elements;
-  const portion = portionOf(selectedSavedFood, servings.valueAsNumber);
+  const portion = savedFoodPortion();
   servings.setCustomValidity(Number.isFinite(portion.calories) && !validPortion(portion) ? 'This portion exceeds the diary limit.' : '');
   byId('saved-total').textContent = servings.validity.valid ? number.format(portion.calories) + ' kcal for this portion' : '';
 }
 
 savedForm.elements.meal.replaceChildren(...meals.map(meal => new Option(meal, meal)));
 savedForm.elements.servings.addEventListener('input', showSavedPortion);
+savedForm.elements.measure.addEventListener('change', setSavedMeasure);
 byId('saved-search').addEventListener('input', renderSavedFoods);
 byId('close-saved').addEventListener('click', () => savedDialog.close());
 savedForm.addEventListener('submit', event => {
@@ -315,7 +336,7 @@ savedForm.addEventListener('submit', event => {
   const date = savedForm.elements.date.value;
   if (!validDate(date)) return;
   const entry = {
-    ...portionOf(selectedSavedFood, savedForm.elements.servings.valueAsNumber),
+    ...savedFoodPortion(),
     id: crypto.randomUUID(), date, meal: savedForm.elements.meal.value, food: selectedSavedFood.food,
   };
   const saved = save({ ...state, entries: [...state.entries, entry] });
@@ -395,13 +416,23 @@ const trackingFields = {
   workouts: { identity: 'id', fields: ['id', 'date', 'activity', 'minutes', 'calories'],
     valid: item => validDate(item.date) && validName(item.activity) && Number.isInteger(item.minutes) && between(item.minutes, 1, 1440)
       && (item.calories == null || (Number.isInteger(item.calories) && between(item.calories, 0, 20000))) },
-  savedFoods: { identity: 'id', fields: ['id', 'food', 'calories', 'macros', 'kind'],
+  savedFoods: { identity: 'id', fields: ['id', 'food', 'calories', 'macros', 'kind', 'batch'],
     valid: item => validName(item.food) && Number.isInteger(item.calories) && between(item.calories, 0, 20000)
-      && ['food', 'recipe'].includes(item.kind) },
+      && ['food', 'recipe'].includes(item.kind)
+      && (item.batch == null || (item.kind === 'recipe' && between(item.batch.grams, 1, Number.MAX_SAFE_INTEGER)
+        && between(item.batch.calories, 0, Number.MAX_SAFE_INTEGER))) },
+  savedPlates: { identity: 'id', fields: ['id', 'name', 'items'],
+    valid: item => validName(item.name) && Array.isArray(item.items) && item.items.length > 0
+      && item.items.every(food => food && validName(food.food) && Number.isInteger(food.calories)
+        && between(food.calories, 0, 20000)) },
 };
 
 function validName(name) {
   return typeof name === 'string' && name.trim().length > 0 && name.length <= 100;
+}
+
+function backupMacros(macros, limit = 20000) {
+  return Object.fromEntries(macroKeys.flatMap(key => between(macros?.[key], 0, limit) ? [[key, macros[key]]] : []));
 }
 
 function mergeTrackingBackup(data, existing) {
@@ -417,8 +448,12 @@ function mergeTrackingBackup(data, existing) {
       if (merged.has(item[identity])) continue;
       const clean = Object.fromEntries(fields.map(field => [field, item[field]]));
       if (key === 'savedFoods') {
-        clean.macros = Object.fromEntries(macroKeys.flatMap(key =>
-          between(item.macros?.[key], 0, 20000) ? [[key, item.macros[key]]] : []));
+        clean.macros = backupMacros(item.macros);
+        if (item.batch) clean.batch = { grams: item.batch.grams, calories: item.batch.calories,
+          macros: backupMacros(item.batch.macros, Number.MAX_SAFE_INTEGER) };
+      }
+      if (key === 'savedPlates') {
+        clean.items = item.items.map(food => ({ food: food.food, calories: food.calories, macros: backupMacros(food.macros) }));
       }
       merged.set(item[identity], clean);
       count++;

@@ -162,6 +162,20 @@ function renderFoodPortion() {
     : ingredientAmount.validity.valid ? 'This portion exceeds the diary limit.' : '';
 }
 
+function matchCatalogueFoods(foods, terms, unit) {
+  if (!terms.length) return [];
+  const matches = [...foods, ...sharedFoods].filter(food => terms.every(term => food.words.some(word => word.startsWith(term))));
+  const phrase = terms.join(' ');
+  const rank = food => food.words.length - terms.filter(term => food.words.includes(term)).length * 5
+    - (food.words.slice(0, terms.length).join(' ') === phrase ? 8 : 0)
+    - (food.australian ? 2 : 0) - (unit === 'mL' && food.volume ? 5 : 0);
+  return matches.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+}
+
+function withCatalogueUnit(food, unit) {
+  return food.volume && unit !== 'g' ? { ...food, ...food.volume } : food;
+}
+
 async function showIngredientResults() {
   const query = ingredientSearch.value;
   const { terms, amount, unit } = foodLookupQuery(query);
@@ -178,15 +192,10 @@ async function showIngredientResults() {
   try {
     const foods = await loadCatalogue();
     if (query !== ingredientSearch.value || !ingredientDialog.open) return;
-    const matches = [...foods, ...sharedFoods].filter(food => terms.every(term => food.words.some(word => word.startsWith(term))));
-    const phrase = terms.join(' ');
-    const rank = food => food.words.length - terms.filter(term => food.words.includes(term)).length * 5
-      - (food.words.slice(0, terms.length).join(' ') === phrase ? 8 : 0)
-      - (food.australian ? 2 : 0) - (unit === 'mL' && food.volume ? 5 : 0);
-    matches.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+    const matches = matchCatalogueFoods(foods, terms, unit);
     status.textContent = matches.length ? '' : 'No matches. Try a simpler food name or scan the package barcode.';
     results.replaceChildren(...matches.slice(0, 12).map(match => {
-      const food = match.volume && unit !== 'g' ? { ...match, ...match.volume } : match;
+      const food = withCatalogueUnit(match, unit);
       const result = button(food.name, () => {
         selectedIngredient = food;
         byId('ingredient-choice').textContent = food.name;
@@ -250,18 +259,29 @@ function updateRecipeTotal() {
   const use = byId('use-recipe');
   const macroStatus = byId('recipe-macros');
   const serving = recipeServing();
-  byId('save-recipe').disabled = !serving || !byId('recipe-name').value.trim() || !validPortion(portionOf(serving, 1));
+  byId('save-recipe').disabled = !serving || !byId('recipe-name').value.trim() || !validPortion(portionOf(serving, 1))
+    || !byId('recipe-batch-weight').validity.valid;
   macroStatus.textContent = '';
   use.disabled = true;
   if (!recipe.length) {
     recipeTotal.textContent = 'Add an ingredient to calculate calories.';
     return;
   }
-  if (!serving || !eaten.validity.valid || eaten.valueAsNumber > byId('recipe-servings').valueAsNumber) {
+  const batch = byId('recipe-batch-weight');
+  const portionWeight = byId('recipe-portion-weight');
+  const byWeight = portionWeight.value !== '' || !portionWeight.validity.valid;
+  if (byWeight && (!batch.value || !batch.validity.valid || !portionWeight.validity.valid ||
+      portionWeight.valueAsNumber > batch.valueAsNumber)) {
+    recipeTotal.textContent = 'Enter a portion that fits within the cooked batch weight.';
+    return;
+  }
+  if (!byWeight && (!serving || !eaten.validity.valid || eaten.valueAsNumber > byId('recipe-servings').valueAsNumber)) {
     recipeTotal.textContent = 'Enter how many servings were made and how many you ate.';
     return;
   }
-  const portion = portionOf(serving, eaten.valueAsNumber);
+  const portion = byWeight
+    ? portionOf(recipeNutrition(1), portionWeight.valueAsNumber / batch.valueAsNumber)
+    : portionOf(serving, eaten.valueAsNumber);
   if (!validPortion(portion)) {
     recipeTotal.textContent = 'The portion exceeds the diary limit. Check the weights and servings.';
     return;
@@ -281,6 +301,9 @@ function openIngredientLookup() {
   byId('recipe-status').textContent = '';
   byId('recipe-servings').value = 1;
   byId('servings-eaten').value = 1;
+  byId('recipe-batch-weight').value = '';
+  byId('recipe-portion-weight').value = '';
+  byId('recipe-weight-options').open = false;
   ingredientDialog.showModal();
   showIngredientResults();
   refreshSharedFoods();
@@ -345,8 +368,9 @@ ingredientForm.addEventListener('submit', event => {
   renderRecipe();
   ingredientSearch.focus();
 });
-byId('recipe-servings').addEventListener('input', updateRecipeTotal);
-byId('servings-eaten').addEventListener('input', updateRecipeTotal);
+for (const id of ['recipe-servings', 'servings-eaten', 'recipe-batch-weight', 'recipe-portion-weight']) {
+  byId(id).addEventListener('input', updateRecipeTotal);
+}
 byId('use-recipe').addEventListener('click', () => {
   const portion = updateRecipeTotal();
   if (portion) {
@@ -362,7 +386,10 @@ byId('save-recipe').addEventListener('click', () => {
   if (!serving || !food) return;
   const portion = portionOf(serving, 1);
   if (!validPortion(portion)) return;
-  const savedFoods = withSavedFood({ ...portion, food, kind: 'recipe' });
+  const weight = byId('recipe-batch-weight');
+  if (!weight.validity.valid) return;
+  const batch = weight.value ? { grams: weight.valueAsNumber, ...recipeNutrition(1) } : undefined;
+  const savedFoods = withSavedFood({ ...portion, food, kind: 'recipe', batch });
   const saved = save({ ...state, savedFoods });
   byId('recipe-status').textContent = saveMessage(saved, food + ' added to saved foods.');
 });

@@ -14,6 +14,7 @@
 <script src="app.js" defer></script>
 <script src="food-tools.js" defer></script>
 <script src="advanced.js" defer></script>
+<script src="meal-tools.js" defer></script>
 <script src="barcode.js" defer></script>
 <script src="pwa.js" defer></script>
 </head>
@@ -124,6 +125,8 @@
     <label class="saved-filter">Search saved foods<input id="saved-search" type="search" autocomplete="off"></label>
     <div id="saved-foods" class="meal-grid"></div>
   </div>
+  <div class="section-heading"><h2>Saved plates</h2></div>
+  <div id="saved-plates" class="meal-grid"></div>
 </section>
 <section id="goals" hidden>
   <div class="page-heading"><h1>Nutrition goals</h1></div>
@@ -210,7 +213,7 @@
   </div>
   <div class="card">
     <h2>Backup and restore</h2>
-    <p id="backup-description">Download a backup of your diary, goals, exercise, water, weight and saved foods. Import a backup to merge its records into this browser.</p>
+    <p id="backup-description">Download a backup of your diary, goals, exercise, water, weight, saved foods and plates. Import a backup to merge its records into this browser.</p>
     <div class="backup-actions">
       <button type="button" class="primary action-button" id="export-diary"><span class="glyph glyph-download" aria-hidden="true"></span><span>Download backup</span></button>
       <button type="button" class="secondary action-button" id="export-csv"><span class="glyph glyph-csv" aria-hidden="true"></span><span>Export diary CSV</span></button>
@@ -232,6 +235,7 @@
       <button type="button" class="secondary" id="open-barcode"><span class="glyph glyph-barcode" aria-hidden="true"></span><span>Scan barcode</span></button>
       <button type="button" class="secondary" id="open-photo"><span class="glyph glyph-photo" aria-hidden="true"></span><span>Use a photo</span></button>
     </div>
+    <button type="button" class="text-button" id="describe-meal">Describe a meal</button>
     <label>Meal<select name="meal" required></select></label>
     <div class="food-name-search">
       <label>Food or drink<input name="food" type="text" maxlength="100" placeholder="e.g. Green tea" required></label>
@@ -284,6 +288,13 @@
       <label>Servings made<input id="recipe-servings" type="number" min="1" max="1000" value="1" inputmode="numeric" required></label>
       <label>Servings eaten<input id="servings-eaten" type="number" min="0.01" max="1000" value="1" step="0.01" inputmode="decimal" required></label>
     </div>
+    <details id="recipe-weight-options" class="activity-details">
+      <summary>Measure the cooked batch</summary>
+      <div class="form-grid">
+        <label>Cooked batch (g)<input id="recipe-batch-weight" type="number" min="1" step="any" inputmode="decimal"></label>
+        <label>Portion eaten (g)<input id="recipe-portion-weight" type="number" min="0.1" step="any" inputmode="decimal"></label>
+      </div>
+    </details>
     <p id="recipe-total" role="status">Add an ingredient to calculate calories.</p>
     <p id="recipe-macros" class="small" aria-live="polite"></p>
     <button type="button" class="primary" id="use-recipe" disabled>Use portion in diary</button>
@@ -347,10 +358,37 @@
     <p id="saved-nutrition" class="small"></p>
     <label>Diary date<input name="date" type="date" required></label>
     <label>Meal<select name="meal" required></select></label>
-    <label>Servings<input name="servings" type="number" min="0.01" max="1000" step="0.01" value="1" required></label>
+    <label id="saved-measure" hidden>Measure by<select name="measure"><option value="servings">Servings</option><option value="grams">Cooked weight (g)</option></select></label>
+    <label><span id="saved-amount-label">Servings</span><input name="servings" type="number" min="0.01" max="1000" step="0.01" value="1" required></label>
     <output id="saved-total" class="small" aria-live="polite"></output>
     <button class="primary">Log food</button>
   </form>
+</dialog>
+<dialog id="plate-dialog" aria-labelledby="plate-title">
+  <div class="dialog-heading"><h2 id="plate-title">Describe a meal</h2><button type="button" id="close-plate" class="icon" aria-label="Close"><span class="glyph glyph-close" aria-hidden="true"></span></button></div>
+  <div class="tool-stack">
+    <div id="describe-input" class="tool-stack" hidden>
+      <label>Meal description<textarea id="meal-description" rows="3" maxlength="1000" placeholder="150 g cooked white rice and 200 g dhal"></textarea></label>
+      <div class="compact-actions">
+        <button type="button" class="secondary" id="search-plate">Find foods</button>
+        <button type="button" class="icon" id="dictate-plate" aria-label="Speak meal description" title="Speak" hidden>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 10v1a7 7 0 0 0 14 0v-1m-7 8v4m-3 0h6" /></svg>
+        </button>
+      </div>
+    </div>
+    <div id="plate-items" class="tool-stack"></div>
+    <p id="plate-status" class="small" role="status"></p>
+    <form id="plate-form" hidden>
+      <div id="plate-destination" class="form-grid">
+        <label>Diary date<input type="date" name="date" required></label>
+        <label>Meal<select name="meal" required></select></label>
+      </div>
+      <output id="plate-total" aria-live="polite"></output>
+      <button type="submit" class="primary" id="log-plate">Log plate</button>
+      <label>Plate name<input name="name" maxlength="100" placeholder="e.g. Rice, curry and sambol"></label>
+      <button type="button" class="secondary" id="save-plate">Save plate</button>
+    </form>
+  </div>
 </dialog>
 <dialog id="barcode-dialog" aria-labelledby="barcode-title">
   <div class="dialog-heading"><h2 id="barcode-title">Barcode lookup</h2><button type="button" id="close-barcode" class="icon" aria-label="Back to food entry"><span class="glyph glyph-back" aria-hidden="true"></span></button></div>
